@@ -915,4 +915,127 @@ what $\omega$ does, and \textsf{Y I} runs forever.
   term computes is computed by a Turing machine.
 \end{theorem}
 
+\newpage
+
+\msection{4}{Quantifiers}
+
+\msubsection{4.1}{Predicates and Quantifiers}
+
+\begin{definition}{4.1}[first-order language]
+  The symbols of a first order language are of two kinds.
+  \begin{enumerate}
+    \item The \textit{logical symbols}, which are the same in every language:
+    \begin{itemize}
+      \item the connectives $\to$, $\land$ and $\lor$;
+      \item the constant $\bot$;
+      \item the quantifiers $\forall$ and $\exists$;
+      \item a stock of variables $x, y, z, \dots$.
+    \end{itemize}
+    \item The \textit{non-logical symbols}, which make up the signature and change from one language to the next:
+    \begin{itemize}
+      \item some constant symbols $c, d, \dots$;
+      \item some function symbols $f, g, \dots$;
+      \item some predicate symbols $P, Q, \dots$.
+    \end{itemize}
+  \end{enumerate}
+  Each function symbol and each predicate symbol has an \textit{arity}, the number of arguments it takes.
+  A predicate symbol of arity 0 is a \textit{propositional letter}, and is written $p, q, r, \dots$.
+\end{definition}
+
+\begin{definition}{4.2}[terms]
+  The \textit{terms} are defined inductively.
+  \begin{enumerate}
+    \item Every variable is a term.
+    \item Every constant symbol is a term.
+    \item If $f$ is a function symbol of arity $n$ and $t_1, \dots, t_n$ are terms, then $f(t_1, \dots, t_n)$ is a term.
+    \item Nothing else is a term.
+  \end{enumerate}
+  A term with no variables in it is \textit{closed}.
+\end{definition}
+
+\begin{definition}{4.3}[formulas]
+  The \textit{formulas} are defined inductively.
+  \begin{enumerate}
+    \item $\bot$ is a formula.
+    \item If $P$ is a predicate symbol of arity $n$ and $t_1, \dots, t_n$ are terms, then $P(t_1, \dots, t_n)$ is a
+    formula.
+    \item If $A$ and $B$ are formulas, then $(A \to B)$, $(A \land B)$ and $(A \lor B)$ are formulas.
+    \item If $A$ is a formula and $x$ is a variable, then $\forall x \, A$ and $\exists x \, A$ are formulas.
+    \item Nothing else is a formula.
+  \end{enumerate}
+\end{definition}
+
+\begin{definition}{4.9}[free variables]
+  In $\forall x \, A$ and $\exists x \, A$ the formula $A$ is the \textit{scope} of the quantifier. An occurrence of
+  a variable $x$ in a formula is \textit{bound} if it
+  \begin{itemize}
+    \item is the variable of a quantifier $\forall x$ or $\exists x$, or
+    \item lies in the scope of one,
+  \end{itemize}  
+  and \textit{free} otherwise. The set $\text{var}(t)$ of variables of a term $t$ is defined by recursion on the shape
+  of $t$,
+  \[
+    \text{var}(t) \coloneqq
+    \left\{
+    \begin{array}{@{}l@{\qquad}l@{}}
+      \{x\} & \text{if } t \text{ is a variable } x, \\
+      \emptyset & \text{if } t \text{ is a constant } c, \\
+      \text{var}(t_1) \cup \dots \cup \text{var}(t_n) & \text{if } t \text{ is } f(t_1, \dots, t_n),
+    \end{array}
+    \right.
+  \]
+  and the set $\text{FV}(A)$ of \textit{free variables} of a formula $A$ by recursion on the shape of $A$, with $\circ$
+  standing for any of $\to$, $\land$ and $\lor$, and $Q$ for either quantifier:
+  \[
+    \text{FV}(A) \coloneqq
+    \left\{
+    \begin{array}{@{}l@{\qquad}l@{}}
+      \emptyset & \text{if } A \text{ is } \bot, \\
+      \text{var}(t_1) \cup \dots \cup \text{var}(t_n) & \text{if } A \text{ is } P(t_1, \dots, t_n), \\
+      \text{FV}(B) \cup \text{FV}(C) & \text{if } A \text{ is } B \circ C, \\
+      \text{FV}(B) \setminus \{x\} & \text{if } A \text{ is } Q x\, B.
+    \end{array}
+    \right.
+  \]
+\end{definition}
+
+\begin{definition}{4.10}[sentence]
+  A formula with no free variables is called a \textit{sentence}.
+\end{definition}
+
+\begin{definition}{4.11}[substitution]
+  Let $t$ be a term and $x$ a variable. For a term $s$, the term $s[t/x]$, ``$s$ with $t$ for $x$'', is defined by
+  recursion on the shape of $s$:
+  \[
+    s[t/x] \coloneqq
+    \left\{
+    \begin{array}{@{}l@{\qquad}l@{}}
+      t & \text{if } s \text{ is } x, \\
+      s & \text{if } s \text{ is a variable } y \neq x \text{ or a constant}, \\
+      f(s_1[t/x], \dots, s_n[t/x]) & \text{if } s \text{ is } f(s_1, \dots, s_n).
+    \end{array}
+    \right.
+  \]
+  For a formula $A$, the formula $A[t/x]$ is defined by recursion on the shape of $A$:
+  \[
+    A[t/x] \coloneqq
+    \left\{
+    \begin{array}{@{}l@{\qquad}l@{}}
+      \bot & \text{if } A \text{ is } \bot, \\
+      P(t_1[t/x], \dots, t_n[t/x]) & \text{if } A \text{ is } P(t_1, \dots, t_n), \\
+      B[t/x] \circ C[t/x] & \text{if } A \text{ is } B \circ C, \\
+      Qx\, B & \text{if } A \text{ is } Qx\, B, \\
+      Qy\, B[t/x] & \text{if } A \text{ is } Qy\, B \text{ with } y \neq x.
+    \end{array}
+    \right.
+  \]
+\end{definition}
+
+\begin{definition}{4.12}[substitutable]
+  A term $t$ is \textit{substitutable} for $x$ in a formula $A$ when no free occurrence of $x$ in $A$ lies in the scope
+  of a quantifier on a variable of $t$.
+
+  When a term isn't substitutable, rename the bound variable first, to one that occurs nowhere else.
+\end{definition}
+
 \end{document}
