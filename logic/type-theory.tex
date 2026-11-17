@@ -1290,4 +1290,118 @@ Written as bars, in the two columns of Figure 4.1, the four phrases are the four
   If $\vdash_\text{NJ} \exists x \, A$, then there is a term $t$ with $\vdash_\text{NJ} A[t/x]$.
 \end{corollary}
 
+\msubsection{4.4}{Dependent Types}
+
+\begin{definition}{4.28}[dependent types]
+  Fix a signature. Its terms $t$ name things, and its variables $x, y, z, u, \dots$ stand for things. The \textit{types}
+  are the formulas over the signature, written as a type theorist types them:
+  \begin{align*}
+    A, B, C \Coloneqq{} & P(t_1, \dots, t_n) \mid \bot \mid A \to B \mid A \times B \mid A + B \\
+    & \mid \Pi x\, A \mid \Sigma x\, A,
+  \end{align*}
+  where
+  \begin{itemize}
+    \item $A \times B$ is the pair type,
+    \item $A + B$ the sum type,
+    \item $\Pi x \, A$ the \textit{dependent function type}, and
+    \item $\Sigma x \, A$ the \textit{dependent pair type}, with $x$ ranging over the one kind of thing the signature
+    talks about;
+  \end{itemize}
+  negation $\neg A$ is $A \to \bot$.
+\end{definition}
+
+\begin{definition}{4.29}[terms of $\lambda P$] A second stock of variables $h, j, a, \dots$, disjoint from the variables
+  for things, stands for evidence. The \textit{terms} are
+  \begin{align*}
+    M, N, P, Q \Coloneqq{} & h \mid M\, N \mid \lambda h.\, M \mid (M, N) \mid \mathit{fst}\, M \mid \mathit{snd}\, M \\
+    & \mid \mathit{Left}\, M \mid \mathit{Right}\, M \mid \mathit{absurd}\, M \\
+    & \mid \mathbf{case}\ M\ \mathbf{of}\ \{\mathit{Left}\, h \Rightarrow P \mid \mathit{Right}\, j \Rightarrow Q\} \\
+    & \mid \lambda x.\, M \mid M\, t \mid \langle t, M \rangle \mid \mathbf{let}\ \langle x, h \rangle = M\ \mathbf{in}\ N,
+  \end{align*}
+  where $h$ and $j$ are evidence variables, $x$ is a variable for things and $t$ is a term of the signature.
+\end{definition}
+
+\begin{definition}{4.30}[context]
+  A \textit{context} $\Gamma$ is a finite list of entries of two kinds,
+  \begin{itemize}
+    \item a variable $x$ on its own, which \textit{declares} a thing, or
+    \item a typing $h : A$, which declares evidence,
+  \end{itemize}
+  such that
+  \begin{itemize}
+    \item no variable is declared twice, and 
+    \item every variable free in type $A$ in $\Gamma$ is declared earlier in $\Gamma$ than the entry $h:A$ that mentions
+    it.
+  \end{itemize}
+\end{definition}
+
+\begin{definition}{4.31}[typing rules]
+  The judgement is $\Gamma \vdash_{\lambda P} M:A$, after $\lambda P$, its name on the cube of Section 4.7. The 
+  propositional rules carry over:
+  \begin{prooftree}
+    \AxiomC{}
+    \RightLabel{\scriptsize (var) \ if $h : A$ is in $\Gamma$}
+    \UnaryInfC{$\Gamma \vdash_{\lambda P} h : A$}
+  \end{prooftree}
+  \begin{prooftree}
+    \AxiomC{$\Gamma,\ h : A \vdash_{\lambda P} M : B$}
+    \RightLabel{\scriptsize (abs)}
+    \UnaryInfC{$\Gamma \vdash_{\lambda P} \lambda h.\, M : A \to B$}
+  \end{prooftree}
+  \begin{prooftree}
+    \AxiomC{$\Gamma \vdash_{\lambda P} M : A \to B$}
+    \AxiomC{$\Gamma \vdash_{\lambda P} N : A$}
+    \RightLabel{\scriptsize (app)}
+    \BinaryInfC{$\Gamma \vdash_{\lambda P} M\, N : B$}
+  \end{prooftree}
+  and those for $\times$, $+$ and $\bot$, as before. \\
+  ($\Pi$E) is a function call: a program for every $x$, called on the $t$ in hand:
+  \begin{prooftree}
+    \AxiomC{$\Gamma \vdash_{\lambda P} M : \Pi x\, A$}
+    \RightLabel{\scriptsize ($\Pi$E)}
+    \UnaryInfC{$\Gamma \vdash_{\lambda P} M\, t : A[t/x]$}
+  \end{prooftree}
+  ($\Pi$I) is a definition finished: proved for an arbitrary $x$, hence for all:
+  \begin{prooftree}
+    \AxiomC{$\Gamma,\ x \vdash_{\lambda P} M : A$}
+    \RightLabel{\scriptsize ($\Pi$I)}
+    \UnaryInfC{$\Gamma \vdash_{\lambda P} \lambda x.\, M : \Pi x\, A$}
+  \end{prooftree}
+  ($\Sigma$I) is the constructor: a thing and evidence about it:
+  \begin{prooftree}
+    \AxiomC{$\Gamma \vdash_{\lambda P} M : A[t/x]$}
+    \RightLabel{\scriptsize ($\Sigma$I)}
+    \UnaryInfC{$\Gamma \vdash_{\lambda P} \langle t, M \rangle : \Sigma x\, A$}
+  \end{prooftree}
+  ($\Sigma$E) is the pattern match: name the thing $x$ and use it, but the \textit{type} of the result may not mention
+  $x$:
+  \begin{prooftree}
+    \AxiomC{$\Gamma \vdash_{\lambda P} M : \Sigma x\, A$}
+    \AxiomC{$\Gamma,\ x,\ h : A \vdash_{\lambda P} N : C$}
+    \RightLabel{\scriptsize ($\Sigma$E)}
+    \BinaryInfC{$\Gamma \vdash_{\lambda P} \mathbf{let}\ \langle x, h \rangle = M\ \mathbf{in}\ N : C$}
+  \end{prooftree}
+\end{definition}
+
+\newpage
+
+\begin{definition}{4.36}[$\beta$-reduction]
+  A step rewrites an introduction met by its elimination, anywhere inside a term. Two new rules join Chapter 3's, with a
+  rule for each place a subterm can sit:
+  \begin{itemize}
+    \item Call a function on a thing: the thing goes in for the parameter, as in $\beta$.
+    \begin{prooftree}
+      \AxiomC{}
+      \RightLabel{\scriptsize $\beta$}
+      \UnaryInfC{$(\lambda x.\, P)\, t \;\leadsto\; P[t/x]$}
+    \end{prooftree}
+    \item Open a freshly packed pair: thing and evidence go in for the two names, as in a \texttt{case} on a tag:
+    \begin{prooftree}
+      \AxiomC{}
+      \RightLabel{\scriptsize let}
+      \UnaryInfC{$\mathbf{let}\ \langle x, h \rangle = \langle t, P \rangle\ \mathbf{in}\ Q \;\leadsto\; Q[t/x][P/h]$}
+    \end{prooftree}
+  \end{itemize}
+\end{definition}
+
 \end{document}
