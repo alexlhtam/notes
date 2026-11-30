@@ -1,413 +1,1447 @@
 \documentclass[a4paper, 11pt]{article}
 
-\usepackage[margin=3cm]{geometry} 
-\usepackage{amsthm, amsmath, amssymb}
+\usepackage[margin=3cm]{geometry}
+\usepackage{amsthm, amsmath, amssymb, mathtools}
+\usepackage{array}
+\usepackage{bussproofs}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{decorations.pathmorphing, arrows.meta, shapes.geometric}
+\newcommand{\dtri}[1]{%
+  \begin{tikzpicture}[baseline=(n.center)]
+    \node[isosceles triangle, shape border rotate=-90, draw,
+          fill=brown!15, inner sep=0pt, isosceles triangle apex angle=70, minimum height=2.4em] (n) {#1};
+  \end{tikzpicture}}
+\usepackage{mathtools}
 
 \theoremstyle{definition}
-\newtheorem{definition}{Definition}[section]
-\newtheorem{example}[definition]{Example}
-\newtheorem{theorem}[definition]{Theorem}
-\newtheorem{lemma}[definition]{Lemma}
-\newtheorem{prop}[definition]{Proposition}
 
+% Manually numbered theorem-like environments, so numbers can match the
+% lecturer's master documents. Usage:
+%   \begin{definition}{2.3}            ...  \end{definition}  -> Definition 2.3.
+%   \begin{theorem}{4.1}[Compactness]  ...  \end{theorem}     -> Theorem 4.1 (Compactness).
+% \label works as usual, so \ref{...} prints the number you typed.
+\newcommand{\manualthmname}{}
+\newcommand{\manualthmnum}{}
+\newtheorem{manualthm}{\manualthmname}
+\renewcommand{\themanualthm}{\manualthmnum}
+\newcommand{\newmanualtheorem}[2]{%
+  \NewDocumentEnvironment{#1}{m O{}}
+    {\renewcommand{\manualthmname}{#2}%
+     \renewcommand{\manualthmnum}{##1}%
+     \if\relax\detokenize{##2}\relax
+       \begin{manualthm}% no title (or empty [])
+     \else
+       \begin{manualthm}[##2]%
+     \fi}
+    {\end{manualthm}}%
+}
+\newmanualtheorem{definition}{Definition}
+\newmanualtheorem{example}{Example}
+\newmanualtheorem{theorem}{Theorem}
+\newmanualtheorem{lemma}{Lemma}
+\newmanualtheorem{prop}{Proposition}
+\newmanualtheorem{corollary}{Corollary}
+
+% Manually numbered headings, so numbers can match the lecturer's master documents. Usage:
+%   \msection{1}{Combinator Calculus}
+%   \msubsection{1.1}{Combinator Algebra}
+% \label works right after the heading, and \ref prints the number you typed.
+\newcommand{\msection}[2]{%
+  \renewcommand{\thesection}{#1}%
+  \refstepcounter{section}%
+  \section*{#1\quad #2}%
+  \addcontentsline{toc}{section}{\protect\numberline{#1}#2}}
+\newcommand{\msubsection}[2]{%
+  \renewcommand{\thesubsection}{#1}%
+  \refstepcounter{subsection}%
+  \subsection*{#1\quad #2}%
+  \addcontentsline{toc}{subsection}{\protect\numberline{#1}#2}}
+
+% change spacing
 \let\olditemize\itemize
 \renewcommand{\itemize}{\olditemize\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}}
 \let\oldenumerate\enumerate
 \renewcommand{\enumerate}{\oldenumerate\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}}
 
+% hilbert proofs
+\newcounter{dline}
+\newenvironment{deduction}[1][\textit{no hypotheses}]
+  {\setcounter{dline}{0}%
+    \[\begin{array}{r|l@{\qquad}l}
+    & #1 \\ \cline{2-2}}
+  {\end{array}\]}
+\newcommand{\dl}[2]{\stepcounter{dline}\thedline & #1 & \text{#2} \\}
+
+% K, S macros
+\newcommand{\cK}{\mathsf{K}}
+\newcommand{\cS}{\mathsf{S}}
 
 \begin{document}
 
-\section{Combinators}
+\msection{1}{Combinator Calculus}
 
-\subsection{Terms and Reduction}
+\msubsection{1.1}{Combinator Algebra}
 
-A type checker does not care what our function computes, only what it \textit{takes} and what it \textit{returns};
-\\ It ignores expression values, library function names, keywords, numbers - all is stripped away and very little is left.
+\begin{definition}{1.1}[terms, and combinators]
+  Fix two \textit{constants}, $\cK$ and $\cS$, and a stock of \textit{variables} $x, y, z, f, g, \dots$. The
+  \textit{terms} are defined inductively:
+  \begin{enumerate}
+    \item Each constant, $\cK$ and $\cS$, is a term.
+    \item Each variable $x$ is a term.
+    \item If $M$ and $N$ are terms, then $(M \, N)$ is a term: the \textit{application} of $M$ to $N$.
+    \item Nothing else is a term.
+  \end{enumerate}
+  A term without any variables is a \textit{combinator}.
 
-\begin{definition}[terms, definitions, combinations]
-    Fix two \textit{constants}, \textbf{K} and \textbf{S}, and a stock of \textit{variables $x, y, z, f, g, \dots$}
-    \begin{enumerate}
-        \item Each constant, \textbf{K} and \textbf{S}, is a term
-        \item Each variable $x$ is a term.
-        \item If \textit{M} and \textit{N} are terms, then $M \, N$ is a term: the \textit{application} of \textit{M} to \textit{N}
-        \item Nothing else is a term. 
-    \end{enumerate} 
+  In one line, with $M$ and $N$ standing for terms already built, \[M,N \Coloneq \cK \, | \, \cS \, | \, x \, | \, (M \, N)\]
 
-    A \textit{definition} is an equation: $$f \, x_1 \, \dots \, x_n \, := \, M,$$ where $f$ is a new name, $x_1, \dots, x_n$ are distinct variables, and $M$ is a term built from constants, names defined earlier, and the variables $x_1, \dots, x_n$ alone. Once defined, the name $f$ may be used as a term.\\
-    
-    The symbol $:=$ means ``is defined to be'', and is not equal to the $=$ in standard arithmetic. In this course, it means ``I am naming this'', and claims nothing else.
-    The last clause of the definition of a term is what ``inductively'' means, or in one line, with $M$ and $N$ standing for terms already built: $$M, N ::= K \, |  \, S \, | \, x \, | \, M \, N$$ Applications group to the left: $f \, x \, y$ is really $(f \, x) \, y$, a function of two arguments taking them one at a time; \\
-    Brackets are written only where the grouping is \textbf{to the right}, as in $f \,(g \, x)$; \\
-    In Haskell, the term language is \texttt{data Term = K | S | Var String | App Term Term}, one constructor per clause.\\
+  Writing out every bracket gets tiresome, so we adopt the convention where \textbf{application groups to the left}.
+  Thus, $\cK \, x \, y$ means $((\cK \, x) y)$ and we only write brackets when the grouping is \textit{not} to the left:
+  $f \, (g \, x)$ and $f \, g \, x$ are different terms.
 
-    A term is \textit{closed} if no variable occurs in it, and a closed term is called a \textit{combinator}: in a closed term, there is nothing left to supply; \\
-    So, \textbf{S K K} and \textbf{K (S K)} are both combinators; \\A term with variables in it, such as $f \, (g \, x)$ or $\textbf{S} \, x \, \textbf{K}$, is a \textit{fragment}, it says what to do \textit{once} its variables are given, and until they are given there is nothing to run.
-\end{definition}
-\newpage
-\begin{example}[definitions we have already written]
-    Three definitions in the sense of Definition 1.1:
-    $$twice \, f \, x:= f(f \,x), \quad comp \, f \, g \, x := f(g \, x), \quad flip \, f \, x \, y := f \, y \, x$$
-    In Haskell, they are: \\ \texttt{twice f x = f (f x)},  \texttt{comp f g x = f (g x)}, and \texttt{flip f x y = f y x}; \\
-    in Python, three \texttt{def}s;
-    in Javascript, \texttt{const twice = f => x => f(f(x))} and its two equivalents.
-
-    What a definition may \textit{not} do is reach outside itself. The RHS may use the two constants, parameters, and names defined earlier and nothing else. \\
-    Therefore, $flip \, f \, x \, y := f \, y \, x$ is a definition, but $bad \, f \, x := f \, (g \, x)$ is not, since $g$ is neither a parameter nor a name defined earlier;
-    and neither is is $bad \, f \, f := f$, whose parameters are not distinct.
-
-    A definition is a rule for rewriting: wherever $f$ stands next to $n$ arguments, the LHS may be replaced with the right, and arguments written into parameters.
-\end{example}
-
-\begin{definition}[running]
-    A step rewrites a term in one of three ways:
-    \begin{align*}
-        \textbf{K} \, M \, N &\rightsquigarrow M, \\
-        \textbf{S} \, M \, N \, P &\rightsquigarrow M \, P \, (N \, P), \\
-        f \, M_1 \, \dots \, M_n &\rightsquigarrow M \text{ with } M_i \text{ in place of each } x_i
-    \end{align*}
-    the third whenever $f \, x_1 \dots \, x_n := M$ is a definition. The part rewritten may sit anywhere inside a larger term. \\
-    A term which no step can be taken is in \textit{normal form}. \\
-    To run a term is to take steps until normal form $M \rightsquigarrow^* N: \, N$ is reachable from $M$, zero steps included.
-
-    \textbf{K} is the function that keeps its first argument and drops the second: $$\textbf{K} \, M \, N \rightsquigarrow M$$
-    \textbf{S} is the function that hands its third argument to both others and applies the results: $$\textbf{S} \, M \, N \, P \rightsquigarrow M \, P \, (N \, P)$$
-    
-    We can see why two constants of this kind is enough. All a variable does is get used once, many times, or not at all. The two terms \textbf{K} and \textbf{S} are Schönfinkel's basic combinators, terms and rewrite rules make a combinatory algebra.
+  On their own, terms just sit there. We allow them exactly one type of action, \textit{rewriting}: we write $M \leadsto
+  N$ to say $M$ \textit{steps to} $N$, or one rewrite turns $M$ into $N$.
 \end{definition}
 
-\begin{theorem}[two constants suffice; on loan]
-    \textit{Every definition by equations can be replaced by a combinator in \textbf{K} or \textbf{S} alone that runs the same way on every argument; and the functions on numerals that such combinators compute are exactly the functions a Turing machine computes.}
-    
-    This says that combinators \textbf{are} programs. We prove in the next few examples.
+\begin{definition}{1.2}[reduction]
+  The relation $M \leadsto N$, is given by one of the rules:
+  \begin{enumerate}
+    \item Rule $\cK$ has nothing above the bar, so it holds outright. $\cK$ keeps the first of two arguments and drops
+    the second.
+    \begin{prooftree}
+      \AxiomC{}
+      \RightLabel{\scriptsize $\cK$}
+      \UnaryInfC{$((\cK \, P) \, Q) \;\leadsto\; P$}
+    \end{prooftree}
+
+    \item Rule $\cS$ also has nothing above the bar, so it holds outright. $\cS$ hands its third argument to both of the
+    others and applies the first result to the second.
+    \begin{prooftree}
+      \AxiomC{}
+      \RightLabel{\scriptsize $\cS$}
+      \UnaryInfC{$(((\cS \, P) \, Q) \, R) \;\leadsto\; ((P \, R) \, (Q \, R))$}
+    \end{prooftree}
+
+    \item Rule (app\textsubscript{1}) says that if $P \leadsto P'$ then $P \, Q \leadsto P' \, Q$: a step in the
+    function is a step of the application.
+    \begin{prooftree}
+      \AxiomC{$P \leadsto P'$}
+      \RightLabel{\scriptsize $\text{app}_1$}
+      \UnaryInfC{$(P \, Q) \;\leadsto\; (P' \, Q)$}
+    \end{prooftree}
+
+    \item Rule (app\textsubscript{2}) says the same of the argument.
+    \begin{prooftree}
+      \AxiomC{$Q \leadsto Q'$}
+      \RightLabel{\scriptsize $\text{app}_2$}
+      \UnaryInfC{$(P \, Q) \;\leadsto\; (P \, Q')$}
+    \end{prooftree}
+  \end{enumerate}
+\end{definition}
+
+\begin{example}{1.4}[the identity] Here is the run of \textsf{I} on an argument:
+  \[
+    \begin{array}{r@{\;}l@{\qquad}l}
+      \cS \, \cK \, \cK \, x & \leadsto \cK \, x \, (\cK \, x)
+        & \text{the $\cS$ step, with $P = Q = \cK$ and $R = x$} \\
+                             & \leadsto x
+        & \text{the $\cK$ step: keep $x$, drop $\cK \, x$.}
+    \end{array}
+  \]
+  The function that returns its argument unchanged isn't one of the two constants, but the language has it all the same.
+  Whatever $x$ is, $\mathsf{I} \, x \leadsto^* x$.
+\end{example}
+
+Terms built from constants by application, together with rules for rewriting them, make a \textit{combinatory algebra},
+and $\cK$ and $\cS$ are its basic combinators.
+
+\msubsection{1.2}{Confluence}
+The rules (app\textsubscript{1}) and (app\textsubscript{2}) let a step happen anywhere inside a term, so a term can
+often step in more than one way. A \textbf{redex}, short for \textit{reducible expression}, is a term with the shape of
+the left of $(\cK)$ or $(\cS)$:
+\[\cK \, P \, Q \qquad \qquad \cS \, P \, Q \, R\]
+What the rule puts in its place is the \textbf{reduct}. A step rewrites exactly one redex.
+
+\begin{definition}{1.6}[Church--Rosser; on loan]
+If $M \leadsto^* N_1$ and $M \leadsto^* N_2$, then there is a term $P$ such that $N_1 \leadsto^* P$ and $N_2 \leadsto^*
+P$. It's usually remembered as a picture. The two runs at the top are given; the theorem promises the two dashed runs at
+the bottom.
+\begin{center}
+  \begin{tikzpicture}[
+      node distance = 1.6cm,
+      red/.style = {-{Stealth[length=1.8mm]}, decorate,
+                    decoration={snake, amplitude=.35mm, segment length=2.2mm,
+                                post length=1.2mm}},
+      exists/.style = {-{Stealth[length=1.8mm]}, dashed}
+    ]
+    \node (M)  at (0,0)       {$M$};
+    \node (N1) at (-1.6,-1.6) {$N_1$};
+    \node (N2) at (1.6,-1.6)  {$N_2$};
+    \node (P)  at (0,-3.2)    {$P$};
+
+    \draw[red]    (M)  -- node[above left]  {\scriptsize $*$} (N1);
+    \draw[red]    (M)  -- node[above right] {\scriptsize $*$} (N2);
+    \draw[exists] (N1) -- node[below left]  {\scriptsize $*$} (P);
+    \draw[exists] (N2) -- node[below right] {\scriptsize $*$} (P);
+  \end{tikzpicture}
+\end{center}
+This property is called \textit{confluence}. Some terms can step in more than one way; others can't step at all. A term
+with no redex is in \textit{normal form}. Machines waiting for inputs, such as $\cK \, x$ and $\cS \, x \, y$, and
+$\cK, \cS$ and variables on their own, are all in normal form.
+\end{definition}
+
+\msubsection{1.3}{Evaluation Strategies}
+An implementation of the combinator calculus has to decide which redex to rewrite when a term has more than one. The
+choice can't change the result, but it can change how much work it takes. Two strategies matter:
+\begin{enumerate}
+  \item \textit{Strict, or eager}. Rewrite the \textbf{innermost} redex first, one with no redex inside it, and work
+  outwards. In programming terms: run the arguments, before the call.
+  \item \textit{Lazy}. Rewrite the \textbf{outermost} redex first, one that sits inside no other, work inwards. In
+  programming terms, run an argument only when the function needs it.
+\end{enumerate}
+The default is a bet on which behaviour we want more often:
+\begin{enumerate}
+  \item \textit{Predictable cost favours strict}. The work for an argument is paid at the call, so we can read the cost
+  off the line. A lazy sum of a long list can pile up a million unrun additions.
+
+  \item \textit{Effects favour strict}. Printing, reading, raising an error happen in the order written. Lazily, an
+  effect happens when its result is demanded.
+
+  \item \textit{Modularity favours lazy}. One part of a program describes an enormous list; another takes what it needs.
+  Python's generators borrow the idea.
+\end{enumerate}
+Everything in this section assumes that the run ends, and confluence says that two runs of a term can be brought back
+together without saying anything about either stopping.
+
+\msubsection{1.4}{Programming}
+Running is plainly computing: a term goes in, a normal form comes out.
+\begin{definition}{1.11}[definitions]
+  A \textit{definition} is an equation \[f \, x_1 \dots x_n \coloneqq M, \] where:
+  \begin{itemize}
+    \item $f$ is a new name;
+    \item $x_1, \dots, x_n$ are distinct variables;
+    \item $M$ is a term built from constants, names defined earlier, and the variables $x_1, \dots, x_n$ alone.
+  \end{itemize}
+  Once defined, the name $f$ may be used as a term, and it steps by the rule
+  \begin{prooftree}
+    \AxiomC{}
+    \RightLabel{\scriptsize def}
+    \UnaryInfC{$((\cdots((f \, P_1) \, P_2) \cdots) \, P_n) \;\leadsto\; M
+      \text{ with } P_i \text{ for each } x_i$}
+  \end{prooftree}
+  alongside the rules of Definition 1.2.
+
+  The rule (def) says that wherever $f$ stands with $n$ arguments, it may be replaced by the right-hand side, with the
+  arguments written in for the parameters; with (app\textsubscript{1}) and (app\textsubscript{2}), this can happen
+  anywhere in a term. The \textsf{I} above is now official with definition $\cS \, \cK \, \cK$ and no parameters, and
+  three more are useful:
+  \begin{align*}
+    \mathit{twice} \, f \, x     &\coloneqq f \, (f \, x), \\
+    \mathit{comp} \, f \, g \, x &\coloneqq f \, (g \, x), \\
+    \mathit{flip} \, f \, x \, y &\coloneqq f \, y \, x.
+  \end{align*}
+\end{definition}
+
+\begin{theorem}{1.16}[two constants suffice]
+  Every definition by equations can be replaced by a combinator in $\cK$ and $\cS$ alone that runs the same way on every
+  argument.
 \end{theorem}
 
-\newpage
+\begin{theorem}{1.19}[Turing completeness]
+  The functions on numerals that combinators in $\cK$ and $\cS$ compute are
+  exactly the functions that a Turing machine computes.
 
-\begin{example}[the identity, and composition]
-    Define the function that returns its arguments unchanged is \textbf{not} one of the two constants, but it is in the language. Define $$I := \textbf{S K K},$$ a definition with no parameters, and run it on an arbitrary argument $x$
-    \begin{alignat*}{2}
-        \textbf{S}\,\textbf{K}\,\textbf{K}\,x
-        &\rightsquigarrow \textbf{K}\,x\,(\textbf{K}\,x) &\qquad& \text{\textbf{S} step} \\
-        &\rightsquigarrow x  && \text{\textbf{K} step}
-    \end{alignat*}
-    Whatever $x$ is, \textbf{I} runs to $x$. \\
-    The \textit{comp} of Example 1.2 can be written from the constants alone too. \\
-    Let \textbf{B} := \textbf{S (K S) K} and run it on three arguments:
-    \begin{alignat*}{2}
-        \textbf{S}\,(\textbf{K}\,\textbf{S})\,\textbf{K}\,f\,g\,x
-        &\rightsquigarrow \textbf{K}\,\textbf{S}\,f\,(\textbf{K}\,f)\,g\,x &\qquad& \text{\textbf{S} step} \\
-        &\rightsquigarrow \textbf{S}\,(\textbf{K}\,f)\,g\,x && \text{\textbf{K} step} \\
-        &\rightsquigarrow \textbf{K}\,f\,x\,(g\,x) && \text{\textbf{S} step} \\
-        &\rightsquigarrow f\,(g\,x) && \text{\textbf{K} step}
-    \end{alignat*}
-    Four steps, and we get the \textit{comp} we wrote in Haskell, without a single parameter.
-
-    To watch a definition run we want something visible, so we allow the integers $0, 1, 2, \dots$ and the operator $+$ as ready-made constants, with the obvious step $m + n \rightsquigarrow $ the sum. They are not terms of Definition 1.1, and the debt is paid at the end of this section.
-    \begin{alignat*}{2}
-        \mathit{twice}\,\mathit{inc}\,0
-        &\rightsquigarrow \mathit{inc}\,(\mathit{inc}\,0) &\qquad& \text{definition of } \mathit{twice} \\
-        &\rightsquigarrow \mathit{inc}\,(0+1) && \text{definition of } \mathit{inc}\text{, inner} \\
-        &\rightsquigarrow \mathit{inc}\,1 && 0+1 \\
-        &\rightsquigarrow 1+1 && \text{definition of } \mathit{inc} \\
-        &\rightsquigarrow 2 && 1+1
-    \end{alignat*}
-    That is all a function call does: replace the LHS by the RHS. 
-\end{example}
-
-\begin{example}[booleans]
-    A boolean is a choice between two things, so let \textit{true} be the function that keeps the first of two args, and \textit{false} the one that keeps the second.
-    $$
-    \textit{true} := \textbf{K}, \qquad \textit{false} := \textbf{K} \,\textbf{I}
-    $$
-    With that choice, \texttt{if b then M else N} is simply \textit{b M N}: the boolean applied to the two branches. Run both cases:
-    \begin{alignat*}{2}
-        \mathit{true} \,M \,N = \textbf{K} M N &\rightsquigarrow M &\qquad&\text{keep the first} \\
-        \mathit{false} \,M \,N = \textbf{K} \,\textbf{I} \,M \,N &\rightsquigarrow \textbf{I} \,N &&\textbf{K} \text{ keeps } \textbf{I} \text{, drops } M \\
-        &\rightsquigarrow^* N && \text{Example 1.5}
-    \end{alignat*}
-    There is no \texttt{if} in the language, none is needed: the test chooses the branch by what it does with its two arguments. The boolean \textit{is} the conditional.
-\end{example}
-
-\newpage
-
-\begin{example}[numerals, and addition]
-    A number $n$ is ``do it $n$ times'': a function that takes an $f$ and an $x$ and applies $f$ to $x$ that many times. One definition for each $n$,
-    $$
-    \bar{0} \,f \,x := x, \quad \bar{1} \,f \,x := f \,x, \quad\bar{2} \,f \,x := f (f \,x), \quad\bar{3} \,f \,x := f(f (f \,x)), \quad\dots
-    $$
-    To add one to a number, apply $f$ once more; to add two numbers, apply $f$ the first number of times to the result of applying it the second number of times:
-    $$
-    \mathit{succ} \, n \,f \,x := f(n \, f \, x), \qquad \textit{add} \, m\, n \,f \,x := m \, f \, (n \,f \,x).
-    $$
-    Here is \textit{add} at work, run on \textit{inc} and $0$ so that a number comes out, one step per line, with the definition unfolded shown on the right:
-    Run $\mathit{add}\,\overline{2}\,\overline{1}$ on $\mathit{inc}$ and $0$.
-    \begin{alignat*}{2}
-        \mathit{add}\,\overline{2}\,\overline{1}\,\mathit{inc}\,0
-        &\rightsquigarrow \overline{2}\,\mathit{inc}\,(\overline{1}\,\mathit{inc}\,0) &\qquad& \mathit{add} \\
-        &\rightsquigarrow \mathit{inc}\,(\mathit{inc}\,(\overline{1}\,\mathit{inc}\,0)) && \overline{2} \\
-        &\rightsquigarrow \mathit{inc}\,(\mathit{inc}\,(\mathit{inc}\,0)) && \overline{1} \\
-        &\rightsquigarrow \mathit{inc}\,(\mathit{inc}\,(0+1)) && \mathit{inc}\text{, innermost} \\
-        &\rightsquigarrow \mathit{inc}\,(\mathit{inc}\,1) \rightsquigarrow \mathit{inc}\,(1+1) && 0+1;\ \mathit{inc} \\
-        &\rightsquigarrow \mathit{inc}\,2 \rightsquigarrow 2+1 \rightsquigarrow 3 && \dots
-    \end{alignat*}
-    The answer is $3$, exactly what $\bar{3}$ computes. An exercise: $$\text{let }\mathit{mult} \,m \,n \,f := m (n \,f).$$ Run $\mathit{mult} \,\bar{2} \,\bar{3} \,\mathit{inc} \,0$, one step per line, naming each. Then, what does \textit{mult} compute in general? Why three parameters, where \textit{add} had four?
-    \begin{alignat*}{2}
-        \mathit{mult}\,\bar{2}\,\bar{3}\,\mathit{inc}\,0
-        &\rightsquigarrow \bar{2}\,(\bar{3}\,\mathit{inc})\,0 &\qquad& \mathit{mult} \\
-        &\rightsquigarrow \bar{3}\,\mathit{inc}\,(\bar{3}\,\mathit{inc}\,0) && \bar{2} \\
-        &\rightsquigarrow \bar{3}\,\mathit{inc}\,(\mathit{inc}\,(\mathit{inc}\,(\mathit{inc}\,0))) && \bar{3} \\
-        &\rightsquigarrow \mathit{inc}\,(\mathit{inc}\,(\mathit{inc}\,(\mathit{inc}\,(\mathit{inc}\,(\mathit{inc}\,0))))) && \bar{3}
-    \end{alignat*}
-    Six unfoldings of \textit{inc} gives $6$. In general, $f$ applied $n$ times, $m$ times over, is $mn$ times. In the addition run, in line 3, there were three steps available since any of the three \textit{inc}s could have been unfolded. The innermost was selected: another choice would \textbf{not} have given another answer. (See Theorem 1.8)
-\end{example}
-
-\begin{theorem}[The Order of Steps]
-    Church-Rosser (1936): If a term runs to a normal form, it runs to only one.
+  Recursion is the one thing the definition seems to lack. No name may occur in its own definition, but a function may
+  be applied to itself, and that is enough. Define
+  \[\mathit{self} \, f \, x \coloneq f \, (x \, x) \qquad \text{and} \qquad \mathsf{Y} \, f \coloneq \mathit{self} \, f
+  \, (\mathit{self}\, f),\]neither of which mentions itself, and run \textsf{Y} on any $f$:
+  \[
+    \begin{array}{r@{\;}l@{\qquad}l}
+      \mathsf{Y} \, f & \leadsto \mathit{self} \, f \, (\mathit{self} \, f)
+        & \mathsf{Y} \\
+                      & \leadsto f \, (\mathit{self} \, f \, (\mathit{self} \, f))
+        & \text{$\mathit{self}$, with $\mathit{self} \, f$ for $x$.}
+    \end{array}
+  \]
+  Write $\Theta$ for $\mathit{self} \, f (\mathit{self} \, f)$. The second line says that $\Theta \leadsto f \, \Theta$:
+  $\Theta$ hands $f$ a copy of itself, and that copy, when it is run, hands $f$ another, as many times as the run asks
+  for. A function that is to call itself takes the copy as an extra first parameter, and \textsf{Y} supplies it.
 \end{theorem}
 
-\subsubsection*{Summary of Section 1.1}
+We've taken a lot away from our idea of a program. What's left:
 \begin{itemize}
-    \item A program is a finite list of equations and a term to evaluate
-    \item To run it is to replace LHS by the RHS until none is left
-    \item No store. No stack. No instruction pointer. No order of evaluation to settle.
-    \item The conditional, the numbers, addition: built in front of us, out of nothing
+  \item A program is a finite list of definitions and a term to evaluate.
+  \item A definition is an equation.
+  \item To run the term is to replace, over and over, a left-hand side by its right-hand side, until no replacement is
+  left to make.
+  \item We have no store, no stack, no instruction pointer. The order of steps cannot change the answer, although it may
+  change whether we get one at all.
 \end{itemize}
 
-\newpage
+\msubsection{1.5}{The Monster}
+Confluence promises that a term has at most one normal form, but does not promise that there is a guaranteed one.
+Nothing in Definition 1.1 says what may be applied to what, so a function can be applied to itself. Consider definition
+\[\omega x \coloneq x \, x\]
+It is the function that applies its argument to itself. Now, apply $\omega$ to itself,
+\[\omega\omega \leadsto \omega \omega \leadsto \omega \omega \leadsto \dots\]
+This is the Monster: a legal construction, the loop of \textsf{Y} with nothing inside it. $\mathit{self}$ \textsf{I} does
+what $\omega$ does, and \textsf{Y I} runs forever.
 
-\subsection{Non-termination}
-Nothing in Definition 1.1 says what may be applied to what. A boolean is a function and a number is a function, so a function may be applied to either; and a function may be applied to itself. The definition $$\omega x := x x$$ is legal: its RHS uses only its one parameter. So $\omega$ is the function that applies its argument to itself. Now, we apply that $\omega$ to itself, creating \textbf{the Monster}: $$ \Omega := \omega \omega,$$ and run it:
-There is one step available, the definition of $\omega$ with $\omega$ written for $x$, and it gives $$\omega\omega \rightsquigarrow \omega\omega \rightsquigarrow \omega\omega \rightsquigarrow \dots$$
-The step returns the term where it started. So there is a second step, and it returns it again, and no number of step ever finishes. The Monster is a nod to a function exhibited in 1872 by Weierstrass, continuous everywhere and differentiable nowhere: a perfectly legal construction that nobody who wrote the definitions had in mind. 
+\msubsection{1.6}{Types}
+\begin{definition}{1.21}[types]
+  Fix a stock of \textit{basic types}, such as \textit{Int}, \textit{String} and \textit{Bool}; write $p$, $q$, $r$, for
+  them. The types are then inductively defined:
+  \begin{enumerate}
+    \item Every basic type $p$ is a type.
+    \item If $A$ and $B$ are types, $A \to B$ is a type: the \textit{function type}, the type of functions that take an
+    $A$ and return a $B$.
+    \item Nothing else is a type.
+  \end{enumerate}
 
-Be exact about what that costs. $\Omega$ runs and there is no output, no error and no crash. The machine is working, and will still be working tomorrow. The failure here is not that the program returns the wrong answer - a wrong answer can be read and argued with. This one returned nothing and took the machine with it.
+  In one line, \[A, B \Coloneqq p \, | \, (A \to B)\]
 
-Nor is the loop a matter of notation. Compiled into constants, $\omega$ is \textbf{S I I}:
-\begin{alignat*}{2}
-    \textbf{S}\,\textbf{I}\,\textbf{I}\,x
-    &\rightsquigarrow \textbf{I}\,x\,(\textbf{I}\,x) &\qquad& \text{\textbf{S} step} \\
-    &\rightsquigarrow^* x\,(\textbf{I}\,x) && \textbf{I}\,x \rightsquigarrow^* x \\
-    &\rightsquigarrow^* x\,x && \textbf{I}\,x \rightsquigarrow^* x
-\end{alignat*} 
-so $\Omega$ is \textbf{S I I}(\textbf{S I I}): several steps to come back to itself, instead of one. Compiling changes nothing. The loop is in the \textbf{shape}, not the notation.
+  Read $A \to B$ as a contract. So, $\textit{Int} \to \textit{Bool}$ is the type of a test on integers, $(\textit{Int}
+  \to \textit{Int}) \to \textit{Int}$ is the type of something that takes a function, and $(p \to q) \to p$ is a type
+  too, whatever the basic types of $p$ and $q$.
 
-Nor need a loop come back to where it started. Apply to itself a function that uses its argument three times, 
-$$\omega_3\,x := x\,x\,x, \qquad \Omega_3 := \omega_3\,\omega_3$$
-and run it: $\omega_3\,\omega_3 \rightsquigarrow \omega_3\,\omega_3\,\omega_3 \rightsquigarrow \omega_3\,\omega_3\,\omega_3\,\omega_3 \rightsquigarrow \omega_3\,\omega_3\,\omega_3\,\omega_3\,\omega_3 \rightsquigarrow \cdots$ The term grows at every step and never repeats. So, a loop need not repeat itself, and a checker that watches for a repeat cannot catch them all.
-
-Whether a run stops can even depend on the number of steps, which Theorem 1.8 seemed to make harmless. Consider $$\mathbf{K} \,x\,\Omega,$$
-in which two steps are available. The outer one, the \textbf{K} step, gives $x$ back at once: $$\mathbf{K} \,x\,\Omega \rightsquigarrow x$$ a normal form, and the run stops. The inner one, inside $\Omega$, gives $\mathbf{K} \,x\,\Omega$ back, and taking it for ever never stops. There is no contradiction. The theorem says that a term has \textit{at most one} normal form, and that no steps puts it out of reach --- after the inner step, the outer one is still there to be taken --- but that every order of steps reaches it.
-
-Real languages differ in exactly this choice. A \textit{lazy} language such as Haskell takes the outer step, and \texttt{const 1 undefined} is $1$. Alternatively, a \textit{strict} language such as Python evaluates arguments first, so it takes the inner step: with \texttt{K = lambda a: lambda b: a} and \texttt{w = lambda x: x(x)}, the call \texttt{K(1)(w(w))} never returns \texttt{1}, and Python gives up only when the stack runs out. 
-
-Now look at the size of the thing. $\Omega$ is four symbols. It is not the end of a long chain of subtle mistakes but rather two sensible decisions in a row. Nothing in the three clauses of Definition 1.1 objected, and nothing in them could: they say strings are terms, and $\omega\omega$ is a perfectly valid string. The one rule of Definition 1.3 did not object either. It had a step available, and it took it.
-
-So what can a checker achieve? A checker that catches \textit{every} program that fails to stop \textbf{does not exist}, but we cannot yet prove this. What we can build is a checker that refuses a class of programs we can \textbf{describe exactly}, with $\Omega$ inside it.
-
-\subsection{Types and typings}
-What went wrong is not hard to name. The function $\omega$ takes an argument and returns a result, and nothing recorded \textit{what kind} of result it gave back. Therefore, nothing was in a position to notice that when $\omega$ was handed $\omega$, it had been handed something it was never built to take. 
-So here is the main idea, and the rest of this chapter is its execution. Church's idea (1940): label every term with what it takes and returns; allow an application only when the argument's label is the one the function asks for; and check, before anything runs, that the labels fit together throughout. 
-
-Read a label $A \rightarrow B$ as a \textit{contract}: give me an $A$, and I shall return a $B$. A contract can be checked without being honoured (i.e. without running anything), because it speaks of kinds and not of values, and a verdict in advanced is exactly what we want.
-
-Three things  must be settled before that is a checker rather than a hope:
-\begin{enumerate}
-    \item What the labels are;
-    \item What it means for a term to carry one;
-    \item Which labellings are allowed.
-\end{enumerate}
-The labels are called \textit{types}, and they are built by two clauses, as a term was built by three.
-
-\begin{definition}[types]
-   Fix a stock of \textit{basic types}, such as \textit{Int}, \textit{String}, and \textit{Bool}; we write $p$, $q$, $r$, $\dots$ for basic types when it does not matter which. The \textit{types} are defined inductively:
-   \begin{enumerate}
-       \item Every basic type $p$ is a type.
-       \item If $A$ and $B$ are types, then $A \rightarrow B$ is a type: the \textit{function type}, the type of functions that take an $A$ and return a $B$.
-       \item Nothing else is a type. 
-   \end{enumerate}
+  Note that unlike terms which are grouped to the left, for types we group to the \textit{right}.
 \end{definition}
 
-In one line, we have $A, B ::= p \, |\, A \rightarrow B$. So $\mathit{Int} \rightarrow \mathit{Bool}$ is a test on integers, $(\textit{Int} \rightarrow \textit{Int}) \rightarrow \textit{Int}$ is the type of something that takes a function, and $(p \rightarrow q) \rightarrow p$ is a type too.
-
-We have written such types. In Java, \texttt{Function<A, B>} is $A \rightarrow B$. A method \texttt{static int square(int n)} has type $\textit{Int} \rightarrow \textit{Int}$, and the addition \texttt{m -> n -> m + n}, which takes its arguments one at a time, has type \texttt{Function<Integer, Function<Integer, Integer>>}, which is $\textit{Int} \rightarrow \textit{Int} \rightarrow \textit{Int}$, nested to the right exactly as our arrow is.
-
-For the arrow groups to the right: $A \rightarrow B \rightarrow C$ is $A \rightarrow (B \rightarrow C)$, a function of two arguments taking them one at a time, just as application grouped to the left. Every real checker has more --- records, lists, generics --- and every one of them has this.
-
-We have the types; now we must say how to determine the type of a term, written $\vdash t : T$ and read ``$t$ has type $T$''. But a term like $f(f\,x)$ has variables in it, and its type depends on theirs, so the claim has to carry a list of declarations of them, written $\Gamma$.
-
-\begin{definition}[context, judgement]
-    A \textit{context} $\Gamma$ is a finite list $$x_1 : A_1, \dots, x_n:A_n$$ pairing each variable in scope with a type, no variable listed twice; the empty list counts, and we write $\Gamma, x: A$ for $\Gamma$ with the pair $x:A$ added at the end. The checker's basic claim is a \textit{judgement} $$\Gamma \vdash M:A,$$
-    read ``$M$ has type $A$ when its variables have the types $\Gamma$ gives them''. When $\Gamma$ is empty we simply write $\vdash M : A$, and then $M$ is a program with type $A$ outright. 
-    
+\begin{definition}{1.22}[context and judgement]
+  A \textit{context} $\Gamma$ is a finite list pairing each variable in scope with a type, none listed twice:
+  \[\Gamma = x_1 : A_1, \dots, x_n : A_n\]
 \end{definition}
 
-\begin{definition}[typing rules]
-The same three clauses that built terms in Definition 1.1
-\begin{alignat*}{2}
-&(\text{K})\quad \textbf{K} : A \rightarrow B \rightarrow A &\qquad& (1.1) \\
-&(\text{S})\quad \textbf{S} : (A \rightarrow B \rightarrow C) \rightarrow (A \rightarrow B) \rightarrow A \rightarrow C &\qquad& (1.2)
-\end{alignat*}
-where $A$, $B$ and $C$ stand for arbitrary types \\
-In addition to that we have one look-up (variables) 
-\[\text{(var)}\quad x:T, \text{ if } x:T \text{ is declared in } \Gamma\]
-and one match (applications)
-\[\text{(app)} \quad M:A \rightarrow B \text{ and } N:A \text{ give } M \, N:B\]
-Two schemas, one look-up, one match: That is the whole checker.
+\begin{definition}{1.23}[judgement]
+  A \textit{judgement} is a claim
+  \[\Gamma \vdash_{\text{KS}} M : A,\]
+  read ``$M$ has a type $A$ when its variables have the types $\Gamma$ gives them''. When $\Gamma$ is empty, it is
+  written $\vdash_{\text{KS}} M : A$.
 \end{definition}
 
-The types of \textbf{K} and \textbf{S}: Each schema is just what the combinator does, written as a contract. \textbf{K} keeps:
-\[\textbf{K} \, M \, N \rightsquigarrow M\] Give it an $A$, then a $B$, it \textbf{keeps} the $A$ and drops the $B$, so what comes out is an \\ $A$: $\textbf{K} : A \rightarrow B \rightarrow A$. Alternatively, \textbf{S} shares: \[\textbf{S} \, M \, N \, P \rightsquigarrow M \, P \, (N \, P)\] It shares $P$ with both. If $P:A$, then $N$ must turn an $A$ into $B$, and $M$ must take an $A$ and that $B$ to a $C$:
-$\textbf{S}: (A\rightarrow B \rightarrow C) \rightarrow (A \rightarrow B) \rightarrow A \rightarrow C$. Read the type off the rule: what goes in, what comes out.
+\begin{definition}{1.24}[typing]
+  The two constants have the type schemas
+  \begin{align}
+    &(K) \qquad \cK : A \to B \to A \\
+    &(S) \qquad \cS: (A \to B \to C) \to (A \to B) \to A \to C
+  \end{align}
+  where $A$, $B$ and $C$ stand for arbitrary types: each line is a \textit{schema}, and gives one type for each choice of
+  letters.
 
-Instances of a schema: (\textbf{K}) is one line, but gives \textbf{K} a type for every choice of $A$, $B$: 
-\begin{center}
-$\begin{array}{lll}
-    A & B & A \,\, \text{type of } \textbf{K} \\
-    \hline
-    \mathit{Int} & \mathit{Bool} & \mathit{Int} \to \mathit{Bool} \to \mathit{Int} \\
-    \mathit{Bool} & \mathit{Int} & \mathit{Bool} \to \mathit{Int} \to \mathit{Bool} \\
-    \mathit{Int} \to \mathit{Int} & \mathit{String} & (\mathit{Int} \to \mathit{Int}) \to \mathit{String} \to (\mathit{Int} \to \mathit{Int})
-\end{array}$
-\end{center}
+  Let $\Gamma$ be a context, $M$ a term and $A$ a type. A \textit{typing} of $\Gamma \vdash_{\text{KS}} M : A$ is a
+  finite sequence of judgements
+  \[M_1: A_1, M_2:A_2, \dots, M_n : A_n\]
+  whose last judgement $M_n:A_n$ is $M:A$, and in which each judgement $M_k : A_k$, read ``$M_k$ has type $A_k$ in
+  context $\Gamma$'', is justified in one of four ways:
+  \begin{enumerate}
+    \item (K) $M_k$ is $\cK$, and $A_k$ is an instance of (1.1);
+    \item (S) $M_k$ is $\cS$, and $A_k$ is an instance of (1.2);
+    \item (\textit{var}) $M_k$ is variable $x$ (or a ready-made constant), and $x:A_k$ is declared in
+    $\Gamma$;
+    \item (\textit{app}) there are two earlier judgements $M_i : A_i$ and $M_j:A_j$, with $i, j < k$, such that $A_i$
+    is the type $A_j \to A_k$ and $M_k$ is the term $M_i \, M_j$.
+  \end{enumerate}
+  A typing whose last line is $M:A$ \textbf{witnesses} $\Gamma \vdash_{\text{KS}} M:A$.
+\end{definition}
 
-Each one is of a typing \textbf{K}. A schema is what Java calls a generic
+\msubsection{1.7}{Subject Reduction}
 
-\newpage
-\begin{definition}[a typing]
-    A typing of $\Gamma \vdash t:T$ is a finite list of judgements, all with the \textit{same} context $\Gamma$,
-    \[\Gamma \vdash t_1 : T_1, \dots, \Gamma \vdash t_n:T_n\]
-ending in $\Gamma \vdash t:T$, each line justified by (\textbf{K}), (\textbf{S}), (var) or (app) from the earlier lines. Nothing else is allowed. To write justifications, ``(app) \textit{i}, \textit{j}'': line $i$ is the function, line $j$ the argument. After (\textbf{K}) or (\textbf{S}): in brackets, the types put for $A$, $B$, $C$.
-\end{definition} 
+\begin{definition}{1.29}[subject reduction]
+  If $\Gamma \vdash_{\text{KS}} M:A$ and $M \leadsto N$ by a $\cK$ step, an $\cS$ step or a ready-made step, then
+  $\Gamma \vdash_{\text{KS}} N : A$. (check course notes for proof)
+\end{definition}
 
-\begin{example}[the empty context]
-Recall: \texttt{if b then M else N} is just $b \, M \, N$, and $true := \textbf{K}$. So type $\textbf{K} \, 3 \, 4$. No variables, so nothing to declare: $\Gamma$ is empty.
-
-\begin{center}
-\begin{tabular}{r@{\quad}l@{\hspace{3em}}l}
-    \multicolumn{1}{l}{\textsc{line}} & \textsc{judgement} & \textsc{justification} \\[4pt]
-    1. & $\vdash \textbf{K} : \mathit{Int} \to \mathit{Int} \to \mathit{Int}$ & (K) $[\mathit{Int},\ \mathit{Int}]$ \\
-    2. & $\vdash 3 : \mathit{Int}$ & ready-made \\
-    3. & $\vdash \textbf{K}\,3 : \mathit{Int} \to \mathit{Int}$ & (app) 1, 2 \\
-    4. & $\vdash 4 : \mathit{Int}$ & ready-made \\
-    5. & $\vdash \textbf{K}\,3\,4 : \mathit{Int}$ & (app) 3, 4
-\end{tabular}
-\end{center}
-An Int, and we know it before anything runs. If we swap 4 for \texttt{"hello"}: choose $B := \textit{String}$ in line 1, and $\textbf{K} \, 3$ \texttt{"hello"}:\textit{Int} too. \textbf{K} does not care what it drops.
-\end{example}
-
-\begin{example}[a non-empty context]
-$\textit{twice} \,f \,x := f(f \,x)$. To type its body, declare its parameters: $\Gamma = f : \textit{Int} \rightarrow \textit{Int}, \, x : \textit{Int}$
-
-\begin{center}
-\begin{tabular}{r@{\quad}l@{\hspace{3em}}l}
-    \multicolumn{1}{l}{\textsc{line}} & \textsc{judgement} & \textsc{justification} \\[4pt]
-    1. & $\Gamma \vdash f : \mathit{Int} \to \mathit{Int}$ & (var) \\
-    2. & $\Gamma \vdash x : \mathit{Int}$ & (var) \\
-    3. & $\Gamma \vdash f\,x : \mathit{Int}$ & (app) 1, 2 \\
-    4. & $\Gamma \vdash f\,(f\,x) : \mathit{Int}$ & (app) 1, 3
-\end{tabular}
-\end{center}
-$\Gamma$ is the parameter list. Line 1 is cited twice, which is allowed. There is no case for the name twice itself, Chapter 2 deals with that.
-\end{example}
-
-\begin{example}[the identity, typed]
-Type $\textbf{I} = \textbf{S K K}$ at $A \to A$. Write $P$ for $A \to A$
-\begin{center}
-\begin{tabular}{r@{\quad}l@{\hspace{3em}}l}
-    \multicolumn{1}{l}{\textsc{line}} & \textsc{judgement} & \textsc{justification} \\[4pt]
-    1. & $\vdash \textbf{S} : (A \to P \to A) \to (A \to P) \to P$ & (S) $[A,\ P,\ A]$ \\
-    2. & $\vdash \textbf{K} : A \to P \to A$ & (K) $[A,\ P]$ \\
-    3. & $\vdash \textbf{S}\,\textbf{K} : (A \to P) \to P$ & (app) 1, 2 \\
-    4. & $\vdash \textbf{K} : A \to P$ & (K) $[A,\ A]$ \\
-    5. & $\vdash \textbf{S}\,\textbf{K}\,\textbf{K} : A \to A$ & (app) 3, 4
-\end{tabular}
-\end{center}
-Line 1 is the one nobody writes unprompted: it is found backwards from the goal. The search takes a sentence; the checks take none.
-
-Work backwards from the goal. Leave the letters of $(S)$ unknown, and the two \textbf{K}s decide them.
-\begin{enumerate}
-    \item Goal: $\textbf{S} \, \textbf{K} \, \textbf{K}: A \to A$
-    \item (S) gives $\textbf{S}:(X\to Y \to Z) \to (X \to Y) \to X \to Z$, so $\textbf{S} \, \textbf{K} \, \textbf{K}: X \to Z$. Hence $X=A$ and $Z=A$.
-    \item The first \textbf{K} must have type $A \to Y \to A$. That has the shape $V \to W \to V$ forces $Y=W \to A$, for some $W$.
-    \item The second \textbf{K} must have type $A \to Y$. The shape $V \to W \to V$ forces $Y = W \to A$, for some $W$
-    \item Any $W$ will do. Choose $W = A$: then $Y = A \to A$, which is $P$. That is line 1.
-\end{enumerate}
-\end{example}
-
-\begin{example}[The red line]
-The line we walked in to lecture: \texttt{total = 3 + "hello"}, with \texttt{"hello"} underlined in red. expected Int, got String. Without types, nothing stops it: inside the machine $3$ and \texttt{"hello"} are both just bits, and the processor would add them.
-\begin{center}
-\begin{tabular}{r@{\quad}l@{\hspace{3em}}l}
-    \multicolumn{1}{l}{\textsc{line}} & \textsc{judgement} & \textsc{justification} \\[4pt]
-    1. & $\vdash +: \text{Int} \to \text{Int} \to \text{Int}$ & \text{ready-made}\\
-    2. & $\vdash 3: \text{Int}$ & \text{ready-made} \\
-    3. & $\vdash +3: \text{Int} \to \text{Int}$ & \text{(app) 1, 2} \\
-    4. & $\vdash \texttt{"hello"}: \text{String}$ &\text{ready-made} \\
-    5. & (app) 3, 4? wants \textit{Int}, gets \textit{String}: \textbf{no match}
-\end{tabular}
-\end{center}
-No rule applies, so no typing exists; refused, before anything runs. That is the whole content of the editor, minus the decorations.
-
-Java says the same thing in its own words. Java's own $+$ would just turn \texttt{3} and \texttt{"hello"} into the string \texttt{"3hello"}, so use an addition typed like ours, $\text{Int} \to \text{Int} \to \text{Int}$
-\qquad \texttt{Function<Integer, Function<Integer, Integer>> plus = m -> n -> m + n; \\ int total = plus.apply(3).apply("hello")} 
-and the compiler gives an error.
-\end{example}
-
-\begin{theorem}[subject reduction]
-    If $\Gamma \vdash M:A$ and $M \rightsquigarrow N$ by a \textbf{K} step, an \textbf{S} step or a ready-made step, then $\Gamma \vdash N:A$
-    
-    The \textbf{K} case: Suppose $\textbf{K} \, P \, Q : A$ and $\textbf{K} \, P \, Q \rightsquigarrow P$. Why is $P:A$? Read the typing backward twice.
-    \begin{enumerate}
-        \item $\textbf{K} \, P \, Q : A$ came by (app) from $\textbf{K} \, P : B \to A$ and $Q:B$.
-        \item $\textbf{K} \, P : B \to A$ came by (app) from $\textbf{K} : C \to B \to A$ and $P : C$.
-        \item (K) gives \textbf{K} only types $V \to W \to V$, so $C = A$.
-    \end{enumerate}
-   
-\end{theorem}
-
-\begin{lemma}[the types of \textbf{S} \textbf{K} \textbf{K}]
-    The goal: show that the Monster has \textbf{no} type. Then the checker refuses it, and the loop never runs. There are infinitely many types, we cannot try them one by one. Instead, we read a typing \textbf{backwards}. Each kind of term has exactly one rule that could have produced it, so any typing of a term is forced to have a certain shape.
-    \[\text{If } \Gamma \vdash \textbf{S K K}:T \text{ then } T \text{ is } U \to U \text{ for some type } U\]
-    The last line came by (app), so four earlier lines exist:
-    \[\textbf{S}: A'' \to A' \to T, \quad \textbf{K}: A'', \textbf{K}:A', \text{ and } \textbf{S K}: A' \to T \]
-    \begin{enumerate}
-        \item (S): $A'' = X \to Y \to Z, A' = X \to Y, T = X \to Z$
-        \item (K) has shape $V \to W \to V$; $A''$ has it, so $Z = X$
-        \item $A' = X \to Y$ has it too, so $Y = W \to X$.
-    \end{enumerate}
-    Hence, $T = X \to Z = X \to X$. The backwards reading is the shape of every proof in Chapter 2.
-\end{lemma} 
+\begin{definition}{1.30}[normalisation]
+  If $\Gamma \vdash_{\text{KS}} M : A$, then $M$ has a normal form.
+  
+  This bans the Monster and all its kin. $\Omega$ has no normal form, so it has \textbf{no typing}; nor has any term
+  with $\Omega$ inside it. However, some programs that do stop are refused too: $\cK \, x \, \Omega$ has a normal form
+  and no typing.
+\end{definition}
 
 \newpage
+\msection{2}{Hilbert Proofs}
 
-\begin{prop}[the Monster has no type]
-    Recall that $\omega = \textbf{S I I}$ and $\Omega = \omega\omega = \textbf{S I I}(\textbf{S I I})$. To show that the Monster has no type, it is enough to show that $\omega=\textbf{S I I}$ has none: (app) needs typing of both $M$ and $N$. No type for $M$, no type for $M \, N$. 
-    There is no context $\Gamma$ and no type $T$ with $\Gamma \vdash \textbf{S I I} : T$. Consequently, $\Omega$ has no typing.
+\msubsection{2.1}{Formulas, Axioms and Proofs}
+
+\begin{definition}{2.1}[formulas] Fix a stock of \textit{propositional variables} $p, q, r, \dots$, called
+  \textit{letters} for short. The \textit{formulas} are defined inductively:
+  \begin{enumerate}
+    \item every letter is a formula;
+    \item if $\varphi$ and $\psi$ are formulas, so is $\varphi \to \psi$;
+    \item nothing else is a formula.
+  \end{enumerate}
+  In one line, \[\varphi, \psi \Coloneq p \, | \, \varphi \to \psi\]
+  with the arrow grouping to the right, so that $\varphi \to \psi \to \chi$ is $\varphi \to (\psi \to \chi)$.
+\end{definition}
+
+\begin{definition}{2.3}[axioms]
+  The \textit{axioms} are all instances of the two schemas
+  \begin{align*}
+    &(\text{I}) \qquad \varphi \to \psi \to \varphi \\
+    &(\text{II}) \qquad (\varphi \to \psi \to \chi) \to (\varphi \to \psi) \to \varphi \to \chi
+  \end{align*}
+  where $\varphi, \psi$ and $\chi$ stand for arbitrary formulas.
+\end{definition}
+
+\begin{definition}{2.4}[proof from hypotheses]
+  Let $\Gamma$ be a set of formulas, the \textit{hypotheses}. A \textit{proof of $\varphi$ from $\Gamma$} is a finite
+  sequence of formulas \[\varphi_1, \varphi_2, \dots, \varphi_n\]
+  whose last formula $\varphi_n$ is $\varphi$, and in which each formula $\varphi_k$ is justified in one of three ways:
+  \begin{enumerate}
+    \item (\textit{axiom}) $\varphi_k$ is an axiom;
+    \item (\textit{hypothesis}) $\varphi_k$ is a member of $\Gamma$;
+    \item (\textit{modus ponens}) there are two earlier formulas $\varphi_i$ and $\varphi_j$, with $i, j < k$, such that
+    $\varphi_i$ is the formula $\varphi_j \to \varphi_k$.
+  \end{enumerate}
+\end{definition}
+
+\begin{definition}{2.5}[provability; theorem]
+  Let $\Gamma$ be a set of formulas and $\varphi$ a formula. If there is a proof of $\varphi$ from $\Gamma$, we write 
+  $\Gamma \vdash_\text{HJ} \varphi$ and say that the proof \textit{witnesses} $\Gamma \vdash_\text{HJ} \varphi$. A
+  formula $\varphi$ with $\emptyset \vdash_{\text{HJ}} \varphi$, written $\vdash_{\text{HJ}} \varphi$, is a
+  \textit{theorem}.
+
+  Set a proof out as a box, with hypotheses $\Gamma$ above the line and the formulas below it, one to a numbered line,
+  each with its justification on the right:
+
+  \begin{deduction}[\Gamma]
+    \dl{\varphi_1}{reason}
+    \dl{\varphi_2}{reason}
+  \end{deduction}
+\end{definition}
+
+\begin{lemma}{2.7}[identity]
+  For every formula $\varphi$, $\vdash_\text{HJ} \, \varphi \to \varphi$. \\
+  \textit{Proof}. The following proof, from no hypotheses, witnesses the claim for a propositional letter $p$. The
+  square brackets give the formulas put for the schema's Greek letters, in the order $\varphi, \psi, \chi$.
+  \begin{deduction}[\textit{no hypotheses}]
+    \dl{(p \to (p \to p) \to p) \to (p \to (p \to p)) \to p \to p}{(II) $[p, p\to p, p]$}
+    \dl{p \to (p \to p) \to p}{(I) $[p, p \to p]$}
+    \dl{(p \to (p \to p)) \to p \to p}{MP 1, 2}
+    \dl{p \to (p \to p)}{(I) $[p, p]$}
+    \dl{p \to p}{MP 3, 4}
+  \end{deduction}
+  
+  Lines 1, 2, 4 are matched against the two shapes, lines 3, 5 against the two lines they cite. Nothing in the five
+  lines depends on $p$, so same lines with $\varphi$ in place of $p$ prove $\varphi \to \varphi$ for every formula
+  $\varphi$. $\square$
+
+  It turns out that \textbf{the thinking runs backwards from the goal}.
+  \begin{enumerate}
+    \item The goal $p \to p$ is not an axiom, so it comes by modus ponens: from some $\chi$ and $\chi \to (p \to p)$.
+    \item Could $\chi \to (p \to p)$ be an instance of (I)? Then $\chi$ would be $p$, and we would need a proof of $p$
+    on its own. There cannot be one, nothing in the system proves a lone letter.
+    \item So try (II): Its last part, $\varphi \to \chi$, must be $p \to p$. That fixes $\varphi = \chi = p$ and leaves
+    $\psi$ free.
+    \item The two premises are then $p \to (\psi \to p)$ and $p \to \psi$. Choose $\psi \coloneq p \to p$, and both
+    premises are instances of (I).
+  \end{enumerate}
+\end{lemma}
+
+\msubsection{2.2}{The Deduction Theorem}
+
+\begin{prop}{2.9}[stuctural facts]
+  For all sets of formulas $\Gamma, \Delta$ and all formulas $\varphi, \psi$: 
+  \begin{enumerate}
+    \item (reflexivity) if $\varphi \in \Gamma$ then $\Gamma \vdash_\text{HJ} \varphi$;
+    \item (monotonicity) if $\Gamma \subseteq \Delta$ and $\Gamma \vdash_\text{HJ} \varphi$ then $\Delta \vdash_\text{HJ
+    } \varphi$;
+    \item (transitivity) if $\Gamma \vdash_\text{HJ} \varphi$ and $\Delta \cup \{ \varphi \} \vdash_\text{HJ} \psi$
+    then $\Gamma \cup \Delta \vdash_\text{HJ} \psi$.
+  \end{enumerate}
+
+  \textit{Proof}. In each case the job is to exhibit a proof of the required kind, built from the proofs
+  we are given; nothing is said about what the formulas mean.
+  \begin{enumerate}
+    \item The one-line sequence $\varphi$ is a proof of $\varphi$ from $\Gamma$: its only line is justified
+    as a hypothesis, because $\varphi$ is a member of $\Gamma$.
+    \item A proof of $\varphi$ from $\Gamma$ is already a proof of $\varphi$ from $\Delta$: every line justified as a
+    member of $\Gamma$ is a member of $\Delta$ too, because $\Gamma \subseteq \Delta$, and the other two kinds of line
+    do not mention $\Gamma$.
+    \item Write out a proof of $\varphi$ from $\Gamma$, and after it the proof of $\psi$ from $\Delta \cup \{ \varphi \}
+    $ with every line justified as ``hypothesis $\varphi$'' deleted; each modus ponens that cited one of the deleted
+    lines  now cites the last line of the first proof, which is $\varphi$. Every remaining hypothesis is in $\Gamma$ or
+    in $\Delta$, so the result is a proof of $\psi$ from $\Gamma \cup \Delta$.
+  \end{enumerate}
 \end{prop}
 
-Proof of Proposition 1.19: Suppose $\Gamma \vdash \textbf{S I I }:T$, and read the typing backwards.
-\begin{enumerate}
-    \item The last line is (app), so there are typings of \textbf{S I} and of \textbf{I}; and \textbf{S I} comes by (app) from \textbf{S} and \textbf{I}
-    \item (S) then wants the first \textbf{I}: $X \to Y \to Z$ and the second \textbf{I}: $X \to Y$.
-    \item Lemma 1.18: each has the shape $U \to U$. So $X = Y \to Z$ and $X = Y$.
-\end{enumerate}
-\[Y = Y \to Z\]
-\textbf{Remember this equation}. $Y \to Z$ is strictly longer than $Y$, and equal types have equal length. No type is a proper part of itself. The parameter was the problem, and compiling it away did not remove it.
-
-Proposition 1.16 refuses one looping program: the Monster. But there are infinitely many programs. Could a cleverer one loop forever and still get a type? The claim: \textbf{no typed program loops}. The question: do typed programs always run to a \textbf{normal form}? (Definition 1.3)
-
-\begin{theorem}[normalisation]
-   Every program with a typing runs to a normal form. A typed program cannot loop: if the checker says yes, the run finishes. With Theorem 1.17, a yes means no step goes wrong and the run ends.
+\begin{theorem}{2.12}[Deduction Theorem]
+  For every set of formulas $\Gamma$ and all formulas $\varphi$ and $\psi$,
+  \[\Gamma \cup \{ \varphi \} \vdash_\text{HJ} \psi \iff \Gamma \vdash_\text{HJ} \varphi \to \psi\]
 \end{theorem}
 
+\msubsection{2.3}{Proofs are Programs}
+\begin{theorem}{2.13}[Curry's correspondence]
+  Let $\Gamma$ be a context and $|\Gamma |$ the set of types declared in it.
+  \begin{enumerate}
+    \item (Erasure) Replace every line of a typing of $\Gamma \vdash M:A $ by its partner in the right-hand column. The
+    result is a proof of $A$ from $|\Gamma|$.
+    \item (Decoration) Take a proof of $\varphi$ from some hypotheses, give each hypothesis a variable, and replace
+    every line by its partner in the left-hand column, working downwards. The result is a typing of $\Gamma \vdash M :
+    \varphi$ for some term $M$.
+  \end{enumerate}
+  In particular, $\Gamma \vdash_\text{KS} M : A$ for some term $M$ if and only if $|\Gamma| \vdash_\text{HJ} A$ \\
+  \textit{Proof}. All that needs checking is that each line's justification survives the change, and the table says it
+  does with the four cases below. Every line of a typing has the same context $\Gamma$ (Definition 1.22):
+  \begin{enumerate}
+    \item A line by (\textsf{K}) has type $B \to C \to B$: erased, an instance of (I).
+    \item A line by (\textsf{S}) has type $B \to C \to D \to (B \to C) \to B \to D$: erased, an instance of (II).
+    \item A line by (var) has a type listed in $\Gamma$: erased, a member of $|\Gamma|$, a hypothesis.
+    \item A line by ``(app) $i$, $j$'' has type $C$, where line $i$ has type $B \to C$ and line $j$
+    has type $B$. Erased, ``MP $i$, $j$'' is a correct justification for $C$.
+  \end{enumerate}
+  That is it for (1), for (2), run the same four cases upwards.
+\end{theorem}
 
-\subsection{Summary of Chapter 1}
+\msubsection{2.4}{More Connectives: and, or, not}
+
+\begin{definition}{2.15}[formulas, extended].
+  Fix a stock of letters $p, q, r, \dots,$ as before. The \textit{formulas} are defined inductively:
+  \begin{enumerate}
+    \item every letter is a formula;
+    \item $\bot$ is a formula, read ``absurd'';
+    \item if $\varphi, \psi$ are formulas, so is $\varphi \to \psi$;
+    \item if $\varphi, \psi$ are formulas, so is $\varphi \land \psi$;
+    \item if $\varphi, \psi$ are formulas, so is $\varphi \lor \psi$;
+    \item nothing else is a formula.
+  \end{enumerate}
+  In one line, \[\varphi, \psi \Coloneq p \, | \, \bot \, | \, \varphi \to \psi \, | \, 
+  \varphi \land \psi \, | \, \varphi \lor \psi\] 
+\end{definition}
+
+\begin{definition}{2.17}[axioms, extended]
+  From here on, the \textit{axioms} are all instances of the nine schemas
+  \begin{align*}
+    &(\text{I}) \qquad \varphi \to \psi \to \varphi \\
+    &(\text{II}) \qquad (\varphi \to \psi \to \chi) \to (\varphi \to \psi) \to
+  \varphi \to \chi \\
+    &(\text{pair}) \qquad \varphi \to \psi \to \varphi \land \psi \\
+    &(\text{fst}) \qquad \varphi \land \psi \to \varphi \\
+    &(\text{snd}) \qquad \varphi \land \psi \to \psi \\
+    &(\text{left}) \qquad \varphi \to \varphi \lor \psi \\
+    &(\text{right}) \qquad \psi \to \varphi \lor \psi \\
+    &(\text{either}) \qquad (\varphi \to \chi) \to (\psi \to \chi) \to \varphi \lor \psi \to \chi \\
+    &(\text{absurd}) \qquad \bot \to \varphi
+  \end{align*}
+  where $\varphi, \psi$ and $\chi$ stand for arbitrary formulas. A proof of $\varphi$ from $\Gamma$ is a box, as before,
+  in which each line is
+  \begin{enumerate}
+    \item (axiom) an instance of one of the nine schemas;
+    \item (hypothesis) a member of $\Gamma$;
+    \item (modus ponens) the $\varphi_k$ of earlier lines $\varphi_j \to \varphi_k$ and $\varphi_j$.
+  \end{enumerate}
+  Every proof of the earlier sections is still a proof, and the proof theory of \S 2.2 still holds.
+\end{definition}
+
+\newpage
+
+\msection{3}{Natural Deduction}
+
+\msubsection{3.1}{Derivations in NJ}
+
+\begin{definition}{3.1}[derivations]
+  A \textit{derivation} is a finite tree of formulas, drawn with its root at the bottom, in which some leaves are marked
+  as \textit{discharged}. Its \textit{conclusion} is the formula at its root. The derivations are defined inductively:
+  \begin{enumerate}
+    \item (hypothesis) for every formula $\varphi$, the one-node tree $\varphi$ is a derivation, with conclusion
+    $\varphi$ and its leaf not discharged;
+
+    \item ($\to I$) if $\mathcal{D}$ has conclusion $\psi$ then for every formula $\varphi$
+    \begin{center}
+      \begin{prooftree}
+        \AxiomC{$[\varphi]$}
+        \noLine
+        \UnaryInfC{\dtri{$\mathcal{D}$}}
+        \noLine
+        \UnaryInfC{$\psi$}
+        \RightLabel{\scriptsize $\to$I}
+        \UnaryInfC{$\varphi \to \psi$}
+      \end{prooftree}
+    \end{center} is a derivation.
+
+    \item ($\to E$) If $\mathcal{D}_1$ has conclusion $\varphi \to \psi$ and $\mathcal{D}_2$ has conclusion $\varphi$,
+    then
+    \begin{center}
+      \begin{prooftree}
+        \AxiomC{\dtri{$\mathcal{D}_1$}}
+        \noLine
+        \UnaryInfC{$\varphi \to \psi$}
+        \AxiomC{\dtri{$\mathcal{D}_2$}}
+        \noLine
+        \UnaryInfC{$\varphi\vphantom{\psi}$}
+        \RightLabel{\scriptsize $\to$E}
+        \BinaryInfC{$\psi$}
+      \end{prooftree}
+    \end{center} is a derivation, with $\mathsf{OH} = \mathsf{OH}(\mathcal{D}_1) \cup \mathsf{OH}(\mathcal{D}_2)$.
+
+    \item ($\land I$) If $\mathcal{D}_1$ concludes $\varphi$ and $\mathcal{D}_2$ concludes $\psi$, then
+    \begin{center}
+      \begin{prooftree}
+        \AxiomC{\dtri{$\mathcal{D}_1$}}
+        \noLine
+        \UnaryInfC{$\varphi\vphantom{\psi}$}
+        \AxiomC{\dtri{$\mathcal{D}_2$}}
+        \noLine
+        \UnaryInfC{$\psi$}
+        \RightLabel{\scriptsize $\land$I}
+        \BinaryInfC{$\varphi \land \psi$}
+      \end{prooftree}
+    \end{center} is a derivation, with $\mathsf{OH} = \mathsf{OH}(\mathcal{D}_1) \cup \mathsf{OH}(\mathcal{D}_2)$.
+
+    \item ($\land E$) If $\mathcal{D}$ concludes $\varphi \land \psi$, then
+    \begin{center}
+      \begin{minipage}[b]{0.25\linewidth}
+        \centering
+        \begin{prooftree}
+          \AxiomC{\dtri{$\mathcal{D}$}}
+          \noLine
+          \UnaryInfC{$\varphi \land \psi$}
+          \RightLabel{\scriptsize $\land$E$_1$}
+          \UnaryInfC{$\varphi\vphantom{\psi}$}
+        \end{prooftree}
+      \end{minipage}
+      \hspace{3em}
+      \begin{minipage}[b]{0.25\linewidth}
+        \centering
+        \begin{prooftree}
+          \AxiomC{\dtri{$\mathcal{D}$}}
+          \noLine
+          \UnaryInfC{$\varphi \land \psi$}
+          \RightLabel{\scriptsize $\land$E$_2$}
+          \UnaryInfC{$\psi$}
+        \end{prooftree}
+      \end{minipage}
+    \end{center} are derivations.
+
+    \item ($\lor I$) If $\mathcal{D}$ concludes $\varphi$, then for every formula $\psi$ the tree with root $\varphi 
+    \lor \psi$ and immediate subtree $\mathcal{D}$ is a derivation, labelled $\lor I_1$; symmetrically from a derivation
+    of $\psi$, labelled $\lor I_2$. In both cases, $\mathsf{OH} = \mathsf{OH}(\mathcal{D})$.
+
+    \item ($\lor E$) If $\mathcal{D}_0$ concludes $\varphi \lor \psi$, and $\mathcal{D}_1$ and $\mathcal{D}_2$ both
+    conclude $\chi$, then three trees combine into one:
+    \begin{center}
+      \begin{prooftree}
+        \AxiomC{\dtri{$\mathcal{D}_0$}}
+        \noLine
+        \UnaryInfC{$\varphi \lor \psi$}
+        \AxiomC{$[\varphi]$}
+        \noLine
+        \UnaryInfC{\dtri{$\mathcal{D}_1$}}
+        \noLine
+        \UnaryInfC{$\chi\vphantom{\psi}$}
+        \AxiomC{$[\psi]$}
+        \noLine
+        \UnaryInfC{\dtri{$\mathcal{D}_2$}}
+        \noLine
+        \UnaryInfC{$\chi\vphantom{\psi}$}
+        \RightLabel{\scriptsize $\lor$E}
+        \TrinaryInfC{$\chi$}
+      \end{prooftree}
+    \end{center}
+
+    \item ($\bot E$) If $\mathcal{D}$ concludes $\bot$, then for every formula $\chi$ the tree with root $\chi$ and
+    immediate subtree $\mathcal{D}$ is a derivation.
+
+    \item Nothing else is a derivation. (Negation is an abbreviation)
+  \end{enumerate}
+\end{definition}
+
+\begin{definition}{3.3}[open hypotheses]
+  The \textit{open hypotheses} of a derivation $\mathcal{D}$ are the formulas at its leaves that are not marked as
+  discharged. We write $\mathsf{OH}(\mathcal{D})$ for the set of them.
+
+  Since derivations are defined inductively, the same set can be computed by recursion on the last rule:
+  \[
+    \mathsf{OH}(\mathcal{D}) \coloneqq
+    \left\{
+    \begin{array}{@{}l@{\qquad}l@{}}
+      \{\varphi\} & \text{a leaf } \varphi, \\
+      \mathsf{OH}(\mathcal{D}') \setminus \{\varphi\} & (\to\text{I}), \text{ discharging } \varphi, \\
+      \mathsf{OH}(\mathcal{D}_1) \cup \mathsf{OH}(\mathcal{D}_2) & (\to\text{E}), (\land\text{I}), \\
+      \mathsf{OH}(\mathcal{D}') & (\land\text{E}), (\lor\text{I}), (\bot\text{E}), \\
+      \mathsf{OH}(\mathcal{D}_0) \cup (\mathsf{OH}(\mathcal{D}_1) \setminus \{\varphi\}) & (\lor\text{E}), \text{ discharging } \varphi, \psi, \\
+      \qquad \cup\, (\mathsf{OH}(\mathcal{D}_2) \setminus \{\psi\}) &
+    \end{array}
+    \right.
+  \] where $\mathcal{D}'$ is the one sub-derivation of a one-premise rule, $\mathcal{D}_1$, $\mathcal{D}_2$ the two of
+  a two-premise rule, and $\mathcal{D}_0$, $\mathcal{D}_1$, $\mathcal{D}_2$ those of ($\lor E$), left to right. Only two
+  lines take something away: the ($\to I$) and ($\lor E$), for the two rules that discharge.
+\end{definition}
+
+\begin{definition}{3.4}[consequence]
+  We write $\Gamma \vdash_\text{NJ} \varphi$, and say that $\varphi$ is derivable from $\Gamma$ in NJ, or an 
+  NJ-consequence of $\Gamma$, when there is a derivation $\mathcal{D}$ whose conclusion is $\varphi$ and whose open
+  hypotheses are among $\Gamma$, $\mathsf{OH}(\mathcal{D}) \subseteq \Gamma$. Such a derivation \textit{witnesses}
+  $\Gamma \vdash_\text{NJ} \varphi$.
+\end{definition}
+
+\msubsection{3.2}{Equivalence with the Hilbert System}
+
+\begin{prop}{3.12}[derived rules]
+  For all sets of formulas $\Gamma$ and all formulas $\varphi, \psi, \chi$, in the Hilbert system:
+  \begin{enumerate}
+    \item if $\varphi \in \Gamma$ then $\Gamma \vdash_{\text{HJ}} \varphi$; \hfill (reflexivity)
+    \item if $\Gamma \vdash_{\text{HJ}} \varphi \to \psi$ and $\Gamma \vdash_{\text{HJ}} \varphi$ then $\Gamma 
+    \vdash_{\text{HJ}} \psi$; \hfill (modus ponens)
+    \item if $\Gamma, \varphi \vdash_{\text{HJ}} \psi$ then $\Gamma \vdash_{\text{HJ}} \varphi \to \psi$; \hfill 
+    (the Deduction Theorem)
+    \item if $\Gamma \vdash_{\text{HJ}} \varphi$ and $\Gamma \vdash_{\text{HJ}} \psi$ then $\Gamma \vdash_{\text{HJ}} 
+    \varphi \land \psi$; \hfill (pair)
+    \item if $\Gamma \vdash_{\text{HJ}} \varphi \land \psi$ then $\Gamma \vdash_{\text{HJ}} \varphi$; \hfill (fst)
+    \item if $\Gamma \vdash_{\text{HJ}} \varphi \land \psi$ then $\Gamma \vdash_{\text{HJ}} \psi$; \hfill (snd)
+    \item if $\Gamma \vdash_{\text{HJ}} \varphi$ then $\Gamma \vdash_{\text{HJ}} \varphi \lor \psi$; \hfill (left)
+    \item if $\Gamma \vdash_{\text{HJ}} \psi$ then $\Gamma \vdash_{\text{HJ}} \varphi \lor \psi$; \hfill (right)
+    \item if $\Gamma \vdash_{\text{HJ}} \varphi \lor \psi$, and $\Gamma, \varphi \vdash_{\text{HJ}} \chi$, and $\Gamma,
+    \psi \vdash_{\text{HJ}} \chi$, then $\Gamma \vdash_{\text{HJ}} \chi$; \hfill (either)
+    \item if $\Gamma \vdash_{\text{HJ}} \bot$ then $\Gamma \vdash_{\text{HJ}} \varphi$; \hfill (absurd)
+    \item if $\Gamma \vdash_{\text{HJ}} \varphi$ then $\Gamma \vdash_{\text{HJ}} \psi \to \varphi$; \hfill (I)
+    \item[] if $\Gamma \vdash_{\text{HJ}} \varphi \to \psi \to \chi$ and $\Gamma \vdash_{\text{HJ}} \varphi \to \psi$
+    then $\Gamma \vdash_{\text{HJ}} \varphi \to \chi$. \hfill (II)
+  \end{enumerate}
+\end{prop}
+
+\begin{lemma}{3.13}[the axioms as trees]
+  Every instance of each of the nine schemas of HJ has a derivation in NJ with no open hypotheses.
+\end{lemma}
+
+\begin{theorem}{3.14}[equivalence with the Hilbert system]
+  For every set of formulas $\Gamma$ and every formula $\varphi$ built from letters and $\bot$ with $\to$, $\land$ and
+  $\lor$, \[\Gamma \vdash_\text{NJ} \varphi \qquad \text{if and only if} \qquad \Gamma \vdash_\text{HJ} \varphi\]
+  
+  In words: the two systems, natural deduction and the Hilbert system, prove the same things from the same hypotheses.
+\end{theorem}
+
+\msubsection{3.3}{Folding up Proofs}
+
+\begin{theorem}{3.15}[Curry--Howard]
+  Folding is a one-to-one correspondence between the derivations of NJ, with a name written on each hypothesis. \\
+  More information in course notes.
+\end{theorem}
+
+\msubsection{3.4}{Removing Detours}
+
+\begin{definition}{3.17}[free variables]
+  The set $\mathsf{FV}(M)$ of \textit{free variables} of a term $M$ is defined by recursion on the shape of $M$:
+  \[
+    \mathsf{FV}(M) \coloneqq
+    \left\{
+    \begin{array}{@{}l@{\qquad}l@{}}
+      \{x\} & \text{if } M \text{ is a variable } x, \\
+      \mathsf{FV}(M_1) \cup \mathsf{FV}(M_2) & \text{if } M \text{ is } M_1\, M_2, \\
+      \mathsf{FV}(M_1) \setminus \{x\} & \text{if } M \text{ is } \lambda x.\, M_1.
+    \end{array}
+    \right.
+  \]
+  A term with no free variables is \textit{closed}.
+\end{definition}
+
+\begin{definition}{3.18}[substitution]
+  $M[N/x]$, ``$M$ with $N$ for $x$'': the free occurrences of $x$ in $M$ replaced by $N$, and nothing else.
+  \[
+    M[N/x] \coloneqq
+    \left\{
+    \begin{array}{@{}l@{\qquad}l@{}}
+      N & \text{if } M \text{ is } x, \\
+      y & \text{if } M \text{ is a variable } y \neq x, \\
+      M_1[N/x]\, M_2[N/x] & \text{if } M \text{ is } M_1\, M_2, \\
+      \lambda x.\, M_1 & \text{if } M \text{ is } \lambda x.\, M_1, \\
+      \lambda y.\, M_1[N/x] & \text{if } M \text{ is } \lambda y.\, M_1,\ y \neq x, \text{ provided } y \notin \mathsf{FV}(N).
+    \end{array}
+    \right.
+  \]
+\end{definition}
+
+\begin{definition}{3.19}[$\beta$-reduction]
+  The one-step relation $M \leadsto N$, ``$M$ deduces to $N$'', is given by the rule
+  \begin{center}
+    \begin{prooftree}
+      \AxiomC{}
+      \RightLabel{\scriptsize $\beta$}
+      \UnaryInfC{$(\lambda x.\, P)\, Q \;\leadsto\; P[Q/x]$}
+    \end{prooftree}
+  \end{center}
+  together with a rule for each place a subterm can sit, which says that a step taken inside a term is a step of the
+  term:
+  \begin{center}
+    \begin{minipage}[b]{0.3\linewidth}
+      \centering
+      \begin{prooftree}
+        \AxiomC{$P \leadsto P'$}
+        \RightLabel{\scriptsize $\text{app}_1$}
+        \UnaryInfC{$P\, Q \;\leadsto\; P'\, Q$}
+      \end{prooftree}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[b]{0.3\linewidth}
+      \centering
+      \begin{prooftree}
+        \AxiomC{$Q \leadsto Q'$}
+        \RightLabel{\scriptsize $\text{app}_2$}
+        \UnaryInfC{$P\, Q \;\leadsto\; P\, Q'$}
+      \end{prooftree}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[b]{0.3\linewidth}
+      \centering
+      \begin{prooftree}
+        \AxiomC{$P \leadsto P'$}
+        \RightLabel{\scriptsize $\text{abs}$}
+        \UnaryInfC{$\lambda x.\, P \;\leadsto\; \lambda x.\, P'$}
+      \end{prooftree}
+    \end{minipage}
+  \end{center}
+  The first rule is the step, called $\beta$; $(\lambda x. \, P)Q$ is the redex: the term of a detour, with the term of
+  the straightened proof on the right.
+\end{definition}
+
+\msubsection{3.5}{The Simply Typed $\lambda$-Calculus}
+
+\begin{definition}{3.21}[maximal formula]
+  A \textit{maximal formula} in a derivation is an occurrence of a formula that is the conclusion of an introduction
+  rule and, at once, the major premise of an elimination rule. A derivation with no maximal formula is \textit{normal}.
+\end{definition}
+
+\begin{definition}{3.22}[normal and neutral terms]
+  The neutral and the normal terms are defined together. A term is \textit{neutral} if it is one of:
+  \begin{itemize}
+    \item a variable;
+    \item a destructor whose major part is neutral and whose other parts are normal
+  \end{itemize}
+  A term is \textit{normal} if it is one of:
+  \begin{itemize}
+    \item a constructor whose parts are normal;
+    \item a neutral term.
+  \end{itemize}
+
+  A neutral term is a chain of destructors hanging off a variable, it head, since nothing in the chain binds it.
+\end{definition}
+
+\begin{lemma}{3.23}[normal terms]
+  Normal terms are the terms of normal derivations:
+  \begin{enumerate}
+    \item a term is normal exactly when no destructor in it has a constructor as its major part;
+    \item a derivation is normal exactly when the typed term it folds up to is normal.
+  \end{enumerate}
+\end{lemma}
+
+\begin{definition}{3.24}[free variables, all connectives]
+  On the full calculus, $\mathsf{FV}(M)$ is defined by recursion on the shape of $M$:
+  \[
+    \mathsf{FV}(M) \coloneqq
+    \left\{
+    \begin{array}{@{}l@{\qquad}l@{}}
+      \{x\} & \text{if } M \text{ is a variable } x, \\
+      \mathsf{FV}(M_1) \cup \mathsf{FV}(M_2) & \text{if } M \text{ is } M_1\, M_2 \text{ or } (M_1, M_2), \\
+      \mathsf{FV}(M_1) \setminus \{x\} & \text{if } M \text{ is } \lambda x.\, M_1, \\
+      \mathsf{FV}(M_1) & \text{if } M \text{ is } F\, M_1,
+    \end{array}
+    \right.
+  \]
+  and, for a \textbf{case},
+  \begin{align*}
+    &\mathsf{FV}(\mathbf{case}\ M_0\ \mathbf{of}\ \{\mathit{Left}\ y \Rightarrow M_1 \mid \mathit{Right}\ z \Rightarrow M_2\}) \\
+    &\qquad \coloneqq \mathsf{FV}(M_0) \cup (\mathsf{FV}(M_1) \setminus \{y\}) \cup (\mathsf{FV}(M_2) \setminus \{z\}).
+  \end{align*}
+  
+  The new lines pass through the parts, and the \textbf{case} line removes each branch's variable from that branch, as
+  the $\lambda$ line removes the parameter from the body.
+\end{definition}
+
+\begin{theorem}{3.29}[subject reduction]
+  If $\Gamma \vdash_\lambda M : A$ and $M \leadsto N$, then $\Gamma \vdash_\lambda N : A$ \\
+  Proof in course notes.
+\end{theorem}
+
+\msubsection{3.6}{Normalisation}
+\begin{theorem}{3.33}[normalisation]
+  Every typed term runs to a normal form. \\
+  Proof in course notes.
+\end{theorem}
+
+\begin{corollary}{3.35}[normal derivations]
+  Every derivation can be rewritten, by removing maximal formulas, into a normal derivation of the same formula whose
+  open hypotheses are among those of the original.
+\end{corollary}
+
+\begin{theorem}{3.38}[consistency]
+  There is no closed term of type $\bot : \, \not \vdash_\text{NJ} \bot$. More generally, for every letter $p$,
+  $\not \vdash_\text{NJ} p$
+\end{theorem}
+
+\begin{corollary}{3.39}[disjunction property]
+  If $\vdash_\text{NJ} A \lor B$, then $\vdash_\text{NJ} A$ or $\vdash_\text{NJ} B$.
+\end{corollary}
+
+\msubsection{3.7}{Programs as Proofs}
+
+\begin{definition}{3.44}[trasnlation into combinators]
+  Every term $M$ built form variables by application and $\lambda$ translates to a term $M^\circ$ built from $\cK$,
+  $\cS$ and variables by application, with no $\lambda$ in it, such that:
+  \begin{enumerate}
+    \item $M^\circ$ has the same free variables as $M$ and does the same thing to every argument: if $M$ is $\lambda x.
+    \, P$ then $M^\circ \, N \leadsto^* P^\circ[N/x]$ for every $N$;
+    \item $M^\circ$ has the types $M$ has: if $\Gamma \vdash_\lambda M:A$ then $\lambda \vdash_\text{KS} M^\circ:A$
+  \end{enumerate}
+  Conversely every combinator term is a $\lambda$-term, by the definitions of $\cK$ and $\cS$ above, with the same
+  types.
+\end{definition}
+
+\msubsection{3.8}{Dropping the Types}
+
+\begin{definition}{3.46}[$\lambda$-terms]
+  Fix a stock of variables $x, y, z, f, \dots$. The terms are defined inductively:
+  \begin{itemize}
+    \item every variable $x$ is a term;
+    \item if $M$ and $N$ are terms then $M \, N$ is a term, the \textit{application} of $M$ to $N$;
+    \item if $x$ is a variable and $M$ is a term then $\lambda x. \, M$ is a term, the \textit{abstraction} of $M$ over
+    $N$ over $x$, the function that takes $x$ and returns $M$;
+    \item if $M, N, P$ and $Q$ are terms and $x$ and $y$ are variables, then $(M, N)$, $\mathit{fst} \,M$, $\mathit{snd}
+    \, M$, $\mathit{Left} \, M$, $\mathit{Right} \, M$, $\mathit{absurd} \, M$ and $\mathbf{case} \, M \, \mathbf{of} \,
+    \{\textit{Left} \, x \to P \, | \, \textit{Right} \, y \to Q \}$ are terms, the forms of the other connectives;
+    \item nothing else is a term.
+  \end{itemize}
+  In short,
+  \begin{align*}
+    M, N, P, Q \Coloneqq{} & x \mid M\, N \mid \lambda x.\, M \\
+    & \mid (M, N) \mid \mathit{fst}\, M \mid \mathit{snd}\, M \mid \mathit{Left}\, M \mid \mathit{Right}\, M \mid \mathit{absurd}\, M \\
+    & \mid \mathbf{case}\ M\ \mathbf{of}\ \{\mathit{Left}\, x \Rightarrow P \mid \mathit{Right}\, y \Rightarrow Q\}.
+  \end{align*}
+\end{definition}
+
+\begin{theorem}{3.47}[Turing completeness]
+  Every function a Turing machine computes is closed by a closed $\lambda$-term, and every function a closed $lambda$-
+  term computes is computed by a Turing machine.
+\end{theorem}
+
+\newpage
+
+\msection{4}{Quantifiers}
+
+\msubsection{4.1}{Predicates and Quantifiers}
+
+\begin{definition}{4.1}[first-order language]
+  The symbols of a first order language are of two kinds.
+  \begin{enumerate}
+    \item The \textit{logical symbols}, which are the same in every language:
+    \begin{itemize}
+      \item the connectives $\to$, $\land$ and $\lor$;
+      \item the constant $\bot$;
+      \item the quantifiers $\forall$ and $\exists$;
+      \item a stock of variables $x, y, z, \dots$.
+    \end{itemize}
+    \item The \textit{non-logical symbols}, which make up the signature and change from one language to the next:
+    \begin{itemize}
+      \item some constant symbols $c, d, \dots$;
+      \item some function symbols $f, g, \dots$;
+      \item some predicate symbols $P, Q, \dots$.
+    \end{itemize}
+  \end{enumerate}
+  Each function symbol and each predicate symbol has an \textit{arity}, the number of arguments it takes.
+  A predicate symbol of arity 0 is a \textit{propositional letter}, and is written $p, q, r, \dots$.
+\end{definition}
+
+\begin{definition}{4.2}[terms]
+  The \textit{terms} are defined inductively.
+  \begin{enumerate}
+    \item Every variable is a term.
+    \item Every constant symbol is a term.
+    \item If $f$ is a function symbol of arity $n$ and $t_1, \dots, t_n$ are terms, then $f(t_1, \dots, t_n)$ is a term.
+    \item Nothing else is a term.
+  \end{enumerate}
+  A term with no variables in it is \textit{closed}.
+\end{definition}
+
+\begin{definition}{4.3}[formulas]
+  The \textit{formulas} are defined inductively.
+  \begin{enumerate}
+    \item $\bot$ is a formula.
+    \item If $P$ is a predicate symbol of arity $n$ and $t_1, \dots, t_n$ are terms, then $P(t_1, \dots, t_n)$ is a
+    formula.
+    \item If $A$ and $B$ are formulas, then $(A \to B)$, $(A \land B)$ and $(A \lor B)$ are formulas.
+    \item If $A$ is a formula and $x$ is a variable, then $\forall x \, A$ and $\exists x \, A$ are formulas.
+    \item Nothing else is a formula.
+  \end{enumerate}
+\end{definition}
+
+\begin{definition}{4.9}[free variables]
+  In $\forall x \, A$ and $\exists x \, A$ the formula $A$ is the \textit{scope} of the quantifier. An occurrence of
+  a variable $x$ in a formula is \textit{bound} if it
+  \begin{itemize}
+    \item is the variable of a quantifier $\forall x$ or $\exists x$, or
+    \item lies in the scope of one,
+  \end{itemize}  
+  and \textit{free} otherwise. The set $\text{var}(t)$ of variables of a term $t$ is defined by recursion on the shape
+  of $t$,
+  \[
+    \text{var}(t) \coloneqq
+    \left\{
+    \begin{array}{@{}l@{\qquad}l@{}}
+      \{x\} & \text{if } t \text{ is a variable } x, \\
+      \emptyset & \text{if } t \text{ is a constant } c, \\
+      \text{var}(t_1) \cup \dots \cup \text{var}(t_n) & \text{if } t \text{ is } f(t_1, \dots, t_n),
+    \end{array}
+    \right.
+  \]
+  and the set $\text{FV}(A)$ of \textit{free variables} of a formula $A$ by recursion on the shape of $A$, with $\circ$
+  standing for any of $\to$, $\land$ and $\lor$, and $Q$ for either quantifier:
+  \[
+    \text{FV}(A) \coloneqq
+    \left\{
+    \begin{array}{@{}l@{\qquad}l@{}}
+      \emptyset & \text{if } A \text{ is } \bot, \\
+      \text{var}(t_1) \cup \dots \cup \text{var}(t_n) & \text{if } A \text{ is } P(t_1, \dots, t_n), \\
+      \text{FV}(B) \cup \text{FV}(C) & \text{if } A \text{ is } B \circ C, \\
+      \text{FV}(B) \setminus \{x\} & \text{if } A \text{ is } Q x\, B.
+    \end{array}
+    \right.
+  \]
+\end{definition}
+
+\begin{definition}{4.10}[sentence]
+  A formula with no free variables is called a \textit{sentence}.
+\end{definition}
+
+\begin{definition}{4.11}[substitution]
+  Let $t$ be a term and $x$ a variable. For a term $s$, the term $s[t/x]$, ``$s$ with $t$ for $x$'', is defined by
+  recursion on the shape of $s$:
+  \[
+    s[t/x] \coloneqq
+    \left\{
+    \begin{array}{@{}l@{\qquad}l@{}}
+      t & \text{if } s \text{ is } x, \\
+      s & \text{if } s \text{ is a variable } y \neq x \text{ or a constant}, \\
+      f(s_1[t/x], \dots, s_n[t/x]) & \text{if } s \text{ is } f(s_1, \dots, s_n).
+    \end{array}
+    \right.
+  \]
+  For a formula $A$, the formula $A[t/x]$ is defined by recursion on the shape of $A$:
+  \[
+    A[t/x] \coloneqq
+    \left\{
+    \begin{array}{@{}l@{\qquad}l@{}}
+      \bot & \text{if } A \text{ is } \bot, \\
+      P(t_1[t/x], \dots, t_n[t/x]) & \text{if } A \text{ is } P(t_1, \dots, t_n), \\
+      B[t/x] \circ C[t/x] & \text{if } A \text{ is } B \circ C, \\
+      Qx\, B & \text{if } A \text{ is } Qx\, B, \\
+      Qy\, B[t/x] & \text{if } A \text{ is } Qy\, B \text{ with } y \neq x.
+    \end{array}
+    \right.
+  \]
+\end{definition}
+
+\begin{definition}{4.12}[substitutable]
+  A term $t$ is \textit{substitutable} for $x$ in a formula $A$ when no free occurrence of $x$ in $A$ lies in the scope
+  of a quantifier on a variable of $t$.
+
+  When a term isn't substitutable, rename the bound variable first, to one that occurs nowhere else.
+\end{definition}
+
+\newpage
+
+\msubsection{4.2}{NJ with Quantifiers}
+
+\begin{figure}[h]
+  \centering
+  \renewcommand{\thefigure}{4.1}
+  \begin{tabular}{*{2}{>{\centering\arraybackslash}p{0.47\linewidth}}}
+    \toprule
+    \textbf{Introduction} (to prove it) & \textbf{Elimination} (to use it) \\
+    \midrule
+    \begin{prooftree}
+      \AxiomC{$A[y/x]$}
+      \RightLabel{\scriptsize $\forall$I}
+      \UnaryInfC{$\forall x\, A$}
+    \end{prooftree}
+    {\scriptsize\textit{$y$ free in no open hypothesis, nor in $\forall x\, A$}}
+    &
+    \begin{prooftree}
+      \AxiomC{$\forall x\, A$}
+      \RightLabel{\scriptsize $\forall$E}
+      \UnaryInfC{$A[t/x]$}
+    \end{prooftree}
+    \\[1.5em]
+    \begin{prooftree}
+      \AxiomC{$A[t/x]$}
+      \RightLabel{\scriptsize $\exists$I}
+      \UnaryInfC{$\exists x\, A$}
+    \end{prooftree}
+    &
+    \begin{prooftree}
+      \AxiomC{$\exists x\, A$}
+      \AxiomC{$[A[y/x]]$}
+      \noLine
+      \UnaryInfC{$\vdots$}
+      \noLine
+      \UnaryInfC{$C$}
+      \RightLabel{\scriptsize $\exists$E}
+      \BinaryInfC{$C$}
+    \end{prooftree}
+    {\scriptsize\textit{$y$ free in no other open hypothesis, nor in $C$ or $\exists x\, A$}}
+    \\
+    \bottomrule
+  \end{tabular}
+  \caption{The quantifier rules of NJ.}
+\end{figure}
+
+Written as bars, in the two columns of Figure 4.1, the four phrases are the four rules.
 \begin{itemize}
-    \item Under every language we use is a combinatory algebra: two constants and application, run by two rewrite rules. Unpoliced, it computes everything, including a program that never stops.
-    \item A type is a contract, a basic type or $A \to B$. The checker allows an application only when the contract is met.
-    \item Its certificate is a typing: a finite list of judgements $\Gamma \vdash M:A$, each justified by (\textbf{K}), (\textbf{S}), (var), or (app).
-    \item Its \textit{no} is (app) failing to match. Its \textit{yes} names no input, so covers them all, and by subject reduction still holds as the program runs.
+  \item ($\forall E$). \textit{In particular}: from $\forall x \, A$, conclude $A$ with any term $t$ put in for $x$.
+  \item ($\exists I$). \textit{Take $x$ to be $t$}: from $A$ with $t$ put in, conclude $\exists x \, A$.
+  \item ($\forall I$). \textit{Let $y$ be arbitrary}: from $A$ with a variable $y$ put in, conclude $\forall x \, A$,
+  provided nothing still assumed mentions $y$.
+  \item ($\exists E$). \textit{Let $y$ be such a thing}: to get a conclusion $C$ out of $\exists x \, A$, get it from
+  the supposition that $A$ holds of a new name $y$, which $C$ must not mention. Like $(\lor E)$, it discharges its
+  supposition, and it is ($\lor E$) with one case for every thing there is.
 \end{itemize}
+
+\begin{definition}{4.13}[derivations, with quantifiers]
+  The \textit{derivations} are defined inductively, each has a \textit{conclusion}, the formula at its root. In the
+  clauses below a derivation is drawn as a name with its conclusion written underneath it, and a formula in square
+  brackets above a derivation is one that the clause discharges. \\
+  Throughout, $t$ is a term, $y$ is a variable, and substitution is that of Definition 4.11. Two clauses refer to the
+  open hypotheses $\mathsf{OH}(\mathcal{D})$ of a tree, which are computed from its shapes alone, by cases on its last
+  rule; the next definition gives the computation.
+  \begin{enumerate}
+    \item (\textit{hypothesis}) For every formula $A$, the one-node tree whose only node is labelled $A$ is a derivation,
+    with conclusion $A$.
+    \item ($\to I$) if $\mathcal{D}$ has conclusion $B$, then for every formula $A$,
+    \begin{center}
+      \AxiomC{$[A]$}
+      \noLine
+      \UnaryInfC{$\mathcal{D}$}
+      \noLine
+      \UnaryInfC{$B$}
+      \RightLabel{\scriptsize $\to\text{I}$}
+      \UnaryInfC{$A \to B$}
+      \DisplayProof
+      \qquad is a derivation.
+    \end{center}
+    \item ($\to E$) If $\mathcal{D}_1$ has conclusion $A \to B$ and $\mathcal{D}_2$ has conclusion $A$, then
+    \begin{center}
+      \AxiomC{$\mathcal{D}_1$}
+      \noLine
+      \UnaryInfC{$A \to B$}
+      \AxiomC{$\mathcal{D}_2$}
+      \noLine
+      \UnaryInfC{$A$}
+      \RightLabel{\scriptsize $\to\text{E}$}
+      \BinaryInfC{$B$}
+      \DisplayProof
+      \qquad is a derivation.
+    \end{center}
+    \item ($\land I$) If $\mathcal{D}_1$ concludes $A$ and $\mathcal{D}_2$ concludes $B$, then
+    \begin{center}
+      \AxiomC{$\mathcal{D}_1$}
+      \noLine
+      \UnaryInfC{$A$}
+      \AxiomC{$\mathcal{D}_2$}
+      \noLine
+      \UnaryInfC{$B$}
+      \RightLabel{\scriptsize $\land\text{I}$}
+      \BinaryInfC{$A \land B$}
+      \DisplayProof
+      \qquad is a derivation.
+    \end{center}
+    \item ($\land E$) If $\mathcal{D}$ concludes $A \land B$, then
+    \begin{center}
+      \AxiomC{$\mathcal{D}$}
+      \noLine
+      \UnaryInfC{$A \land B$}
+      \RightLabel{\scriptsize $\land\text{E}_1$}
+      \UnaryInfC{$A$}
+      \DisplayProof
+      \qquad and \qquad
+      \AxiomC{$\mathcal{D}$}
+      \noLine
+      \UnaryInfC{$A \land B$}
+      \RightLabel{\scriptsize $\land\text{E}_2$}
+      \UnaryInfC{$B$}
+      \DisplayProof
+    \end{center}
+    are derivations.
+    \item ($\lor I$) If $\mathcal{D}$ concludes $A$, then for every formula $B$ the tree with root $A \lor B$ and
+    immediate subtree $\mathcal{D}$ is a derivation, labelled $\lor I_1$, and symmetrically from a derivation of $B$,
+    labelled $\lor I_2$.
+    \item ($\lor E$) If $\mathcal{D}_0$ concludes $A \lor B$, and $\mathcal{D}_1$ and $\mathcal{D}_2$ both conclude $C$,
+    then
+    \begin{prooftree}
+      \AxiomC{$\mathcal{D}_0$}
+      \noLine
+      \UnaryInfC{$A \lor B$}
+      \AxiomC{$[A]$}
+      \noLine
+      \UnaryInfC{$\mathcal{D}_1$}
+      \noLine
+      \UnaryInfC{$C$}
+      \AxiomC{$[B]$}
+      \noLine
+      \UnaryInfC{$\mathcal{D}_2$}
+      \noLine
+      \UnaryInfC{$C$}
+      \RightLabel{\scriptsize $\lor\text{E}$}
+      \TrinaryInfC{$C$}
+    \end{prooftree}
+    is a derivation.
+    \item ($\bot E$) If $\mathcal{D}$ concludes $\bot$, then for every formula $C$ the tree with root $C$ and immediate
+    subtree $\mathcal{D}$ is a derivation.
+    \item ($\forall E$) If $\mathcal{D}$ concludes $\forall x \, A$ and $t$ is substitutable for $x$ in $A$, then
+    \begin{center}
+      \AxiomC{$\mathcal{D}$}
+      \noLine
+      \UnaryInfC{$\forall x \, A$}
+      \RightLabel{\scriptsize $\forall\text{E}$}
+      \UnaryInfC{$A[t/x]$}
+      \DisplayProof
+      \qquad is a derivation.
+    \end{center}
+    \item ($\forall I$) If $\mathcal{D}$ concludes $A[y/x]$, where
+    \begin{itemize}
+      \item $y$ is substitutable for $x$ in $A$, and
+      \item $y$ is free neither in $\forall x \, A$ nor in any formula of $\mathsf{OH}(\mathcal{D})$,
+    \end{itemize}
+    then
+    \begin{center}
+      \AxiomC{$\mathcal{D}$}
+      \noLine
+      \UnaryInfC{$A[y/x]$}
+      \RightLabel{\scriptsize $\forall\text{I}$}
+      \UnaryInfC{$\forall x \, A$}
+      \DisplayProof
+      \qquad is a derivation.
+    \end{center}
+    \item ($\exists I$) If $\mathcal{D}$ concludes $A[t/x]$ and $t$ is substitutable for $x$ in $A$, then
+    \begin{center}
+      \AxiomC{$\mathcal{D}$}
+      \noLine
+      \UnaryInfC{$A[t/x]$}
+      \RightLabel{\scriptsize $\exists\text{I}$}
+      \UnaryInfC{$\exists x \, A$}
+      \DisplayProof
+      \qquad is a derivation.
+    \end{center}
+    \item ($\exists E$) If $\mathcal{D}_0$ concludes $\exists x \, A$ and $\mathcal{D}_1$ concludes $C$, where
+    \begin{itemize}
+      \item $y$ is substitutable for $x$ in $A$, and
+      \item $y$ is free neither in $C$, nor in $\exists x \, A$, nor in any formula of
+      $\mathsf{OH}(\mathcal{D}_1) \setminus \{A[y/x]\}$,
+    \end{itemize}
+    then
+    \begin{prooftree}
+      \AxiomC{$\mathcal{D}_0$}
+      \noLine
+      \UnaryInfC{$\exists x \, A$}
+      \AxiomC{$[A[y/x]]$}
+      \noLine
+      \UnaryInfC{$\mathcal{D}_1$}
+      \noLine
+      \UnaryInfC{$C$}
+      \RightLabel{\scriptsize $\exists\text{E}$}
+      \BinaryInfC{$C$}
+    \end{prooftree}
+    is a derivation.
+    \item Nothing else is a derivation.
+  \end{enumerate}
+\end{definition}
+
+\begin{definition}{4.14}[open hypotheses, with quantifiers]
+  The set $\mathsf{OH}(\mathcal{D})$ of \textit{open hypotheses} of a derivation $\mathcal{D}$ is defined by cases on
+  its last rule:
+  \[
+    \mathsf{OH}(\mathcal{D}) \coloneqq
+    \left\{
+    \begin{array}{@{}l@{\qquad}l@{}}
+      \{A\} & \text{a leaf } A, \\
+      \mathsf{OH}(\mathcal{D}') \setminus \{A\} & (\to\text{I}), \text{ discharging } A, \\
+      \mathsf{OH}(\mathcal{D}_1) \cup \mathsf{OH}(\mathcal{D}_2) & (\to\text{E}), (\land\text{I}), \\
+      \mathsf{OH}(\mathcal{D}') & (\land\text{E}), (\lor\text{I}), (\bot\text{E}), \\
+      & (\forall\text{E}), (\forall\text{I}), (\exists\text{I}), \\
+      \mathsf{OH}(\mathcal{D}_0) \cup (\mathsf{OH}(\mathcal{D}_1) \setminus \{A\}) & (\lor\text{E}), \text{ discharging } A, B, \\
+      \qquad \cup\, (\mathsf{OH}(\mathcal{D}_2) \setminus \{B\}) & \\
+      \mathsf{OH}(\mathcal{D}_0) \cup (\mathsf{OH}(\mathcal{D}_1) \setminus \{A[y/x]\}) & (\exists\text{E}), \text{ discharging } A[y/x],
+    \end{array}
+    \right.
+  \]
+  where $\mathcal{D}'$ is the one sub-derivation of a one-premise rule, $\mathcal{D}_1$ and $\mathcal{D}_2$, the two of
+  of a two-premise rule, and $\mathcal{D}_0$, $\mathcal{D}_1$, $\mathcal{D}_2$ those of ($\lor$E) ($\exists$E), left 
+  to right.
+\end{definition}
+
+\begin{definition}{4.15}[derivability, iwth quantifiers]
+  We write $\Gamma \vdash_\text{NJ} A$, and say that $A$ is \textit{derivable from} $\Gamma$ in $NJ$, when there is a
+  derivation $\mathcal{D}$ whose conclusion is $A$ and whose open hypotheses are a subset of $\Gamma$, $\mathsf{OH}(
+    \mathcal{D}) \subseteq \Gamma$; such a derivation \textit{witnesses} $\Gamma \vdash_\text{NJ} A$.
+\end{definition}
+
+\begin{theorem}{4.24}[consistency]
+  No atomic formula is derivable from no hypotheses:
+  \begin{itemize}
+    \item $\not \vdash_\text{NJ} \bot$;
+    \item $\not \vdash_\text{NJ} P(t_1, \dots, t_n)$ for every predicate symbol $P$ and terms $t_1, \dots, t_n$.
+  \end{itemize}
+\end{theorem}
+
+\begin{corollary}{4.25}[disjunction property]
+  If $\vdash_\text{NJ} A \lor B$, then $\vdash_\text{NJ} A$ or $\vdash_\text{NJ} B$.
+\end{corollary}
+
+\begin{corollary}{4.26}[existence property]
+  If $\vdash_\text{NJ} \exists x \, A$, then there is a term $t$ with $\vdash_\text{NJ} A[t/x]$.
+\end{corollary}
+
+\msubsection{4.4}{Dependent Types}
+
+\begin{definition}{4.28}[dependent types]
+  Fix a signature. Its terms $t$ name things, and its variables $x, y, z, u, \dots$ stand for things. The \textit{types}
+  are the formulas over the signature, written as a type theorist types them:
+  \begin{align*}
+    A, B, C \Coloneqq{} & P(t_1, \dots, t_n) \mid \bot \mid A \to B \mid A \times B \mid A + B \\
+    & \mid \Pi x\, A \mid \Sigma x\, A,
+  \end{align*}
+  where
+  \begin{itemize}
+    \item $A \times B$ is the pair type,
+    \item $A + B$ the sum type,
+    \item $\Pi x \, A$ the \textit{dependent function type}, and
+    \item $\Sigma x \, A$ the \textit{dependent pair type}, with $x$ ranging over the one kind of thing the signature
+    talks about;
+  \end{itemize}
+  negation $\neg A$ is $A \to \bot$.
+\end{definition}
+
+\begin{definition}{4.29}[terms of $\lambda P$] A second stock of variables $h, j, a, \dots$, disjoint from the variables
+  for things, stands for evidence. The \textit{terms} are
+  \begin{align*}
+    M, N, P, Q \Coloneqq{} & h \mid M\, N \mid \lambda h.\, M \mid (M, N) \mid \mathit{fst}\, M \mid \mathit{snd}\, M \\
+    & \mid \mathit{Left}\, M \mid \mathit{Right}\, M \mid \mathit{absurd}\, M \\
+    & \mid \mathbf{case}\ M\ \mathbf{of}\ \{\mathit{Left}\, h \Rightarrow P \mid \mathit{Right}\, j \Rightarrow Q\} \\
+    & \mid \lambda x.\, M \mid M\, t \mid \langle t, M \rangle \mid \mathbf{let}\ \langle x, h \rangle = M\ \mathbf{in}\ N,
+  \end{align*}
+  where $h$ and $j$ are evidence variables, $x$ is a variable for things and $t$ is a term of the signature.
+\end{definition}
+
+\begin{definition}{4.30}[context]
+  A \textit{context} $\Gamma$ is a finite list of entries of two kinds,
+  \begin{itemize}
+    \item a variable $x$ on its own, which \textit{declares} a thing, or
+    \item a typing $h : A$, which declares evidence,
+  \end{itemize}
+  such that
+  \begin{itemize}
+    \item no variable is declared twice, and 
+    \item every variable free in type $A$ in $\Gamma$ is declared earlier in $\Gamma$ than the entry $h:A$ that mentions
+    it.
+  \end{itemize}
+\end{definition}
+
+\begin{definition}{4.31}[typing rules]
+  The judgement is $\Gamma \vdash_{\lambda P} M:A$, after $\lambda P$, its name on the cube of Section 4.7. The 
+  propositional rules carry over:
+  \begin{prooftree}
+    \AxiomC{}
+    \RightLabel{\scriptsize (var) \ if $h : A$ is in $\Gamma$}
+    \UnaryInfC{$\Gamma \vdash_{\lambda P} h : A$}
+  \end{prooftree}
+  \begin{prooftree}
+    \AxiomC{$\Gamma,\ h : A \vdash_{\lambda P} M : B$}
+    \RightLabel{\scriptsize (abs)}
+    \UnaryInfC{$\Gamma \vdash_{\lambda P} \lambda h.\, M : A \to B$}
+  \end{prooftree}
+  \begin{prooftree}
+    \AxiomC{$\Gamma \vdash_{\lambda P} M : A \to B$}
+    \AxiomC{$\Gamma \vdash_{\lambda P} N : A$}
+    \RightLabel{\scriptsize (app)}
+    \BinaryInfC{$\Gamma \vdash_{\lambda P} M\, N : B$}
+  \end{prooftree}
+  and those for $\times$, $+$ and $\bot$, as before. \\
+  ($\Pi$E) is a function call: a program for every $x$, called on the $t$ in hand:
+  \begin{prooftree}
+    \AxiomC{$\Gamma \vdash_{\lambda P} M : \Pi x\, A$}
+    \RightLabel{\scriptsize ($\Pi$E)}
+    \UnaryInfC{$\Gamma \vdash_{\lambda P} M\, t : A[t/x]$}
+  \end{prooftree}
+  ($\Pi$I) is a definition finished: proved for an arbitrary $x$, hence for all:
+  \begin{prooftree}
+    \AxiomC{$\Gamma,\ x \vdash_{\lambda P} M : A$}
+    \RightLabel{\scriptsize ($\Pi$I)}
+    \UnaryInfC{$\Gamma \vdash_{\lambda P} \lambda x.\, M : \Pi x\, A$}
+  \end{prooftree}
+  ($\Sigma$I) is the constructor: a thing and evidence about it:
+  \begin{prooftree}
+    \AxiomC{$\Gamma \vdash_{\lambda P} M : A[t/x]$}
+    \RightLabel{\scriptsize ($\Sigma$I)}
+    \UnaryInfC{$\Gamma \vdash_{\lambda P} \langle t, M \rangle : \Sigma x\, A$}
+  \end{prooftree}
+  ($\Sigma$E) is the pattern match: name the thing $x$ and use it, but the \textit{type} of the result may not mention
+  $x$:
+  \begin{prooftree}
+    \AxiomC{$\Gamma \vdash_{\lambda P} M : \Sigma x\, A$}
+    \AxiomC{$\Gamma,\ x,\ h : A \vdash_{\lambda P} N : C$}
+    \RightLabel{\scriptsize ($\Sigma$E)}
+    \BinaryInfC{$\Gamma \vdash_{\lambda P} \mathbf{let}\ \langle x, h \rangle = M\ \mathbf{in}\ N : C$}
+  \end{prooftree}
+\end{definition}
+
+\newpage
+
+\begin{definition}{4.36}[$\beta$-reduction]
+  A step rewrites an introduction met by its elimination, anywhere inside a term. Two new rules join Chapter 3's, with a
+  rule for each place a subterm can sit:
+  \begin{itemize}
+    \item Call a function on a thing: the thing goes in for the parameter, as in $\beta$.
+    \begin{prooftree}
+      \AxiomC{}
+      \RightLabel{\scriptsize $\beta$}
+      \UnaryInfC{$(\lambda x.\, P)\, t \;\leadsto\; P[t/x]$}
+    \end{prooftree}
+    \item Open a freshly packed pair: thing and evidence go in for the two names, as in a \texttt{case} on a tag:
+    \begin{prooftree}
+      \AxiomC{}
+      \RightLabel{\scriptsize let}
+      \UnaryInfC{$\mathbf{let}\ \langle x, h \rangle = \langle t, P \rangle\ \mathbf{in}\ Q \;\leadsto\; Q[t/x][P/h]$}
+    \end{prooftree}
+  \end{itemize}
+\end{definition}
+
+\msubsection{4.5}{Curry--Howard with Quantifiers}
+
+\begin{definition}{4.37}[Curry--Howard, with quantifiers]
+  Typings in $\lambda P$ and derivations in $NJ$ with quantifiers correspond to one.
+  \begin{itemize}
+    \item Earsing the terms from a typing, keeping its declared variables, and writing $\land$, $\lor$, $\forall$,
+    $\exists$, for $\times$, $+$, $\Pi$ and $\Sigma$, turns it into a derivation, with ($\Pi$I), ($\Pi$E), ($\Sigma$I),
+    and ($\Sigma$E) becoming ($\forall$I), ($\forall$E), ($\exists$I) and ($\exists$E).
+    \item Decorating a derivation with terms turns it into a typing, and erasure and decoration undo each other.
+  \end{itemize}
+  Writing $|\Gamma |$ for the set of types of the evidence entries of $\Gamma$, read as formulas,
+  \[\Gamma \vdash_{\lambda P} M:A \text{ for some term } M \qquad \text{if and only if } |\Gamma| \vdash_\text{NJ} A,\]
+  for every context $\Gamma$ that declares variables free in $A$. In words, a derivation with quantifiers is a program
+  whose type mentions things, and the side conditions are the same on both sides, read off the context on one and off the
+  leaves on the other.
+\end{definition}
+
+\begin{theorem}{4.39}[subject reduction]
+  If $\Gamma \vdash_{\lambda P} M:A$ and $M \leadsto N$, then $\Gamma \vdash_{\lambda P} N:A$.
+  In words: running a program never changes its type.
+\end{theorem}
+
+\begin{theorem}{4.40}[normalisation]
+  Every typed term runs to a normal form. Equivalently, every derivation can be rewritten into one without detours.
+  Proof in course notes.
+\end{theorem}
+
+\begin{prop}{4.41}[closed normal forms]
+  A closed typed term in normal form is an introduction form: $\lambda h. \, M, (M, N), \mathit{Left} \, M, \mathit{
+  Right} \, M, \lambda x. \, M$, or $\langle t, M \rangle$.
+  In words: a closed program that has finished running is a constructor, and its type says which.
+\end{prop}
+
+\msubsection{4.6}{Theories}
+
+\begin{definition}{4.42}[theory]
+  A \textit{theory} is a set of sentences, used as hypotheses. A formula $A$ \textit{follows from} a theory $\Gamma$ if
+  NJ if $\Gamma \vdash_\text{NJ} A$.
+\end{definition}
 
 \end{document}
