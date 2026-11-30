@@ -1404,4 +1404,37 @@ Written as bars, in the two columns of Figure 4.1, the four phrases are the four
   \end{itemize}
 \end{definition}
 
+\msubsection{4.5}{Curry--Howard with Quantifiers}
+
+\begin{definition}{4.37}[Curry--Howard, with quantifiers]
+  Typings in $\lambda P$ and derivations in $NJ$ with quantifiers correspond to one.
+  \begin{itemize}
+    \item Earsing the terms from a typing, keeping its declared variables, and writing $\land$, $\lor$, $\forall$,
+    $\exists$, for $\times$, $+$, $\Pi$ and $\Sigma$, turns it into a derivation, with ($\Pi$I), ($\Pi$E), ($\Sigma$I),
+    and ($\Sigma$E) becoming ($\forall$I), ($\forall$E), ($\exists$I) and ($\exists$E).
+    \item Decorating a derivation with terms turns it into a typing, and erasure and decoration undo each other.
+  \end{itemize}
+  Writing $|\Gamma |$ for the set of types of the evidence entries of $\Gamma$, read as formulas,
+  \[\Gamma \vdash_{\lambda P} M:A \text{ for some term } M \qquad \text{if and only if } |\Gamma| \vdash_\text{NJ} A,\]
+  for every context $\Gamma$ that declares variables free in $A$. In words, a derivation with quantifiers is a program
+  whose type mentions things, and the side conditions are the same on both sides, read off the context on one and off the
+  leaves on the other.
+\end{definition}
+
+\begin{theorem}{4.39}[subject reduction]
+  If $\Gamma \vdash_{\lambda P} M:A$ and $M \leadsto N$, then $\Gamma \vdash_{\lambda P} N:A$.
+  In words: running a program never changes its type.
+\end{theorem}
+
+\begin{theorem}{4.40}[normalisation]
+  Every typed term runs to a normal form. Equivalently, every derivation can be rewritten into one without detours.
+  Proof in course notes.
+\end{theorem}
+
+\begin{prop}{4.41}[closed normal forms]
+  A closed typed term in normal form is an introduction form: $\lambda h. \, M, (M, N), \mathit{Left} \, M, \mathit{
+  Right} \, M, \lambda x. \, M$, or $\langle t, M \rangle$.
+  In words: a closed program that has finished running is a constructor, and its type says which.
+\end{prop}
+
 \end{document}
