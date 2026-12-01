@@ -1,0 +1,24 @@
+% !TEX root = dp.tex
+\ifdefined\dsabook\else\input{preamble}\fi
+
+\section{Dynamic Programming}
+
+\subsection{Fibonacci}
+
+Each value depends only on the previous two, so two variables replace the whole table.
+
+\begin{center}
+  \arrayrow{0,1,1,2,3,5,8}
+\end{center}
+
+\begin{lstlisting}
+def fib(n):
+    a, b = 0, 1
+    for _ in range(n):
+        a, b = b, a + b
+    return a
+\end{lstlisting}
+
+\complexity{\bigO{n}}{\bigO{1}}
+
+\ifdefined\dsabook\else\end{document}\fi

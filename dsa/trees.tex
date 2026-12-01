@@ -1,0 +1,28 @@
+% !TEX root = trees.tex
+\ifdefined\dsabook\else\input{preamble}\fi
+
+\section{Trees}
+
+\subsection{Inorder Traversal}
+
+Visit the left subtree, then the node, then the right subtree. On a binary search tree this yields
+the values in sorted order.
+
+\begin{center}
+  \begin{tikzpicture}[binary tree]
+    \node[tn] {4}
+      child {node[tn] {2} child {node[tn] {1}} child {node[tn] {3}}}
+      child {node[tn] {6} child {node[tn] {5}} child {node[tn] {7}}};
+  \end{tikzpicture}
+\end{center}
+
+\begin{lstlisting}
+def inorder(node):
+    if node is None:
+        return []
+    return inorder(node.left) + [node.val] + inorder(node.right)
+\end{lstlisting}
+
+\complexity{\bigO{n}}{\bigO{h}}
+
+\ifdefined\dsabook\else\end{document}\fi

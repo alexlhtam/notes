@@ -1,0 +1,87 @@
+% !TEX root = arrays-hashing.tex
+\ifdefined\dsabook\else\input{preamble}\fi
+
+\section{Arrays and Hashing}
+
+\subsection{Two Sum}
+
+Given \py{nums} and \py{target}, return the indices of two entries that add up to \py{target}.
+
+A hash map from value to index lets each entry look for its complement in constant time. For
+\py{nums = [2, 7, 11, 15]} and \py{target = 9}, reaching $7$ finds $2$ already stored:
+
+\begin{center}
+  \arrayrow{2,7,11,15}
+\end{center}
+
+\begin{lstlisting}
+def two_sum(nums, target):
+    prev = {} # num, index
+    for i, n in enumerate(nums):
+        comp = target - n
+        if comp in prev:
+            return [prev[comp], i]
+        else:
+            prev[n] = i
+    return []
+\end{lstlisting}
+
+\complexity{\bigO{n}}{\bigO{n}}
+
+\subsection{Group Anagrams}
+Given an array of strings \py{strs}, group all anagrams together into sublists.
+
+Instead of sorting each string, represent each string by the frequency of its characters. By using a frequency array
+converted to a tuple (so it can be a dictionary key), group all strings that share the same character counts.
+
+For \py{strs = ["eat", "tea", "tan", "ate", "nat", "bat"]}, the string \py{"eat"} gives this \py{count}, with
+one slot per letter:
+
+\begin{center}
+  \begin{tikzpicture}[cell/.append style={minimum width=5.5mm, minimum height=5.5mm, font=\scriptsize}]
+    \foreach \l [count=\i from 0] in {a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r,s,t,u,v,w,x,y,z} {
+      \pgfmathtruncatemacro{\v}{(\i==0 || \i==4 || \i==19) ? 1 : 0}
+      \ifnum\v=1
+        \node[cell, hl] (c\i) at (\i*0.55, 0) {\v};
+      \else
+        \node[cell] (c\i) at (\i*0.55, 0) {\v};
+      \fi
+      \node[idx] at (\i*0.55, -0.45) {\l};
+    }
+    \node[anchor=east, font=\small] at ($(c0.west) + (-0.15, 0)$) {\py{"eat"}};
+  \end{tikzpicture}
+\end{center}
+
+\py{"tea"} and \py{"ate"} give the same \py{count}, so all three land under one key of \py{res}:
+
+\begin{center}
+  \begin{tikzpicture}[key/.style={cell, hl, minimum width=30mm, font=\small},
+                      val/.style={cell, minimum width=42mm, font=\small}]
+    \foreach \k/\vs [count=\i from 0] in {{a,e,t}/{["eat", "tea", "ate"]},
+                                          {a,n,t}/{["tan", "nat"]},
+                                          {a,b,t}/{["bat"]}} {
+      \node[key] (k\i) at (0, -\i*0.8) {\k\ $\mapsto 1$};
+      \node[val] (v\i) at (5.2, -\i*0.8) {\texttt{\vs}};
+      \draw[edge] (k\i) -- (v\i);
+    }
+    \node[idx, above=1mm of k0] {\py{tuple(count)}};
+    \node[idx, above=1mm of v0] {strings};
+  \end{tikzpicture}
+\end{center}
+
+\begin{lstlisting}
+def group_anagrams(strs):
+    res = defaultdict(list)
+    for s in strs:
+        count = [0] * 26
+
+        for c in s:
+            count[ord(c) - ord("a")] += 1
+
+        res[tuple(count)].append(s)
+    return list(res.values())
+\end{lstlisting}
+
+\complexity{\bigO{n \cdot k}}{\bigO{n \cdot k}}
+
+\ifdefined\dsabook\else\end{document}\fi

@@ -1,0 +1,41 @@
+% !TEX root = graphs.tex
+\ifdefined\dsabook\else\input{preamble}\fi
+
+\section{Graphs}
+
+\subsection{Breadth-First Search}
+
+Explore nodes in order of distance from the start, using a queue. Marking a node as seen when it is
+enqueued, not when it is dequeued, keeps each node in the queue at most once.
+
+\begin{center}
+  \begin{tikzpicture}
+    \node[tn, visited] (a) at (0, 0) {A};
+    \node[tn] (b) at (2, 1) {B};
+    \node[tn] (c) at (2, -1) {C};
+    \node[tn] (d) at (4, 1) {D};
+    \node[tn] (e) at (4, -1) {E};
+    \draw (a) -- (b) -- (d) -- (e) -- (c) -- (a);
+  \end{tikzpicture}
+\end{center}
+
+\begin{lstlisting}
+from collections import deque
+
+def bfs(graph, start):
+    order = []
+    seen = {start}
+    queue = deque([start])
+    while queue:
+        node = queue.popleft()
+        order.append(node)
+        for nxt in graph[node]:
+            if nxt not in seen:
+                seen.add(nxt)
+                queue.append(nxt)
+    return order
+\end{lstlisting}
+
+\complexity{\bigO{V + E}}{\bigO{V}}
+
+\ifdefined\dsabook\else\end{document}\fi

@@ -1,0 +1,27 @@
+% !TEX root = linked-lists.tex
+\ifdefined\dsabook\else\input{preamble}\fi
+
+\section{Linked Lists}
+
+\subsection{Reverse a Linked List}
+
+Walk the list once, pointing each node back at its predecessor.
+
+\begin{center}
+  \linkedlist{1,2,3}
+\end{center}
+
+\begin{lstlisting}
+def reverse(head):
+    prev = None
+    while head:
+        nxt = head.next
+        head.next = prev
+        prev = head
+        head = nxt
+    return prev
+\end{lstlisting}
+
+\complexity{\bigO{n}}{\bigO{1}}
+
+\ifdefined\dsabook\else\end{document}\fi

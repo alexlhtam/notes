@@ -1,0 +1,74 @@
+\documentclass[a4paper, 11pt]{article}
+
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsthm, amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, calc, chains, positioning, shapes.multipart, fit, backgrounds}
+
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[section]
+\newtheorem{theorem}[definition]{Theorem}
+\newtheorem{lemma}[definition]{Lemma}
+\newtheorem{example}[definition]{Example}
+
+\newcommand{\bigO}[1]{\mathcal{O}\!\left(#1\right)}
+\newcommand{\bigTheta}[1]{\Theta\!\left(#1\right)}
+\newcommand{\bigOmega}[1]{\Omega\!\left(#1\right)}
+\newcommand{\complexity}[2]{\par\smallskip\noindent\textbf{Time} $#1$, \textbf{space} $#2$.\par}
+
+\definecolor{codegray}{gray}{0.45}
+\definecolor{hlfill}{RGB}{255, 230, 170}
+\definecolor{visitedfill}{RGB}{200, 225, 255}
+
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\bfseries,
+  commentstyle=\color{codegray},
+  stringstyle=\color{codegray},
+  showstringspaces=false,
+  frame=leftline,
+  framesep=8pt,
+  xleftmargin=12pt,
+  breaklines=true,
+  columns=fullflexible,
+}
+\newcommand{\py}[1]{\lstinline[language=Python]{#1}}
+
+\tikzset{
+  tn/.style={circle, draw, minimum size=7mm, inner sep=0pt, font=\small},
+  cell/.style={rectangle, draw, minimum width=8mm, minimum height=8mm, inner sep=0pt, font=\small},
+  idx/.style={font=\scriptsize\color{codegray}},
+  hl/.style={fill=hlfill},
+  visited/.style={fill=visitedfill},
+  ll/.style={rectangle split, rectangle split parts=2, rectangle split horizontal,
+             draw, minimum height=7mm, inner sep=3pt, font=\small},
+  edge/.style={-{Stealth[length=2mm]}},
+  binary tree/.style={level distance=1.1cm,
+    level 1/.style={sibling distance=3.2cm},
+    level 2/.style={sibling distance=1.7cm},
+    level 3/.style={sibling distance=0.9cm}},
+}
+
+% \arrayrow{3,1,4,1,5}: a row of boxes with indices underneath
+\newcommand{\arrayrow}[1]{%
+  \begin{tikzpicture}[baseline=(c0.base)]
+    \foreach \v [count=\i from 0] in {#1} {
+      \node[cell] (c\i) at (\i*0.8, 0) {\v};
+      \node[idx] at (\i*0.8, -0.62) {\i};
+    }
+  \end{tikzpicture}}
+
+% \linkedlist{a,b,c}: nodes with value and next pointer, ending in None
+\newcommand{\linkedlist}[1]{%
+  \begin{tikzpicture}[start chain=going right, node distance=6mm, baseline=(current bounding box.center)]
+    \foreach \v in {#1} {
+      \node[ll, on chain, join=by edge] {\v \nodepart{second} $\bullet$};
+    }
+    \node[on chain, join=by edge, font=\small\ttfamily] {None};
+  \end{tikzpicture}}
+
+\begin{document}
