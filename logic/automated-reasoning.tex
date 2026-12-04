@@ -82,25 +82,103 @@
 \msubsection{6.1}{Syntax}
 
 \begin{definition}{6.1}[signature]
-  A signature is the vocabulary that sentences about one kind of system may use: names for particular things, symbols
-  for functions and symbols for relations, each with its number of places.
-  
-  A signature is a quadruple $\Sigma = (\mathcal{C}, \mathcal{F}, \mathcal{R}, \text{ar})$ in which:
-  \begin{itemize}
-    \item $\mathcal{C}, \mathcal{F}, \mathcal{R}$ are pairwise disjoint sets of \textbf{constant}, \textbf{function}
-      and \textbf{relation symobls};
-    \item ar: $\mathcal{F} \cup \mathcal{R} \to \mathbb{N}$ is the \textbf{arity}, with $\text{ar}(f) \geq 1$ for every
-    $f \in \mathcal{F}$.
-  \end{itemize}
-  A relation symbol of arity 0 is a \textit{propositional letter}. $\Sigma$ is countable if $\mathcal{C} \cup
-  \mathcal{F} \cup \mathcal{R}$ is.
+	A signature is the vocabulary that sentences about one kind of system may use: names for particular things, symbols
+	for functions and symbols for relations, each with its number of places.
+
+	A signature is a quadruple $\Sigma = (\mathcal{C}, \mathcal{F}, \mathcal{R}, \text{ar})$ in which:
+	\begin{itemize}
+		\item $\mathcal{C}, \mathcal{F}, \mathcal{R}$ are pairwise disjoint sets of \textbf{constant}, \textbf{function}
+		      and \textbf{relation symbols};
+		\item ar: $\mathcal{F} \cup \mathcal{R} \to \mathbb{N}$ is the \textbf{arity}, with $\text{ar}(f) \geq 1$ for every
+		      $f \in \mathcal{F}$.
+	\end{itemize}
+	A relation symbol of arity 0 is a \textit{propositional letter}. $\Sigma$ is countable if $\mathcal{C} \cup
+		\mathcal{F} \cup \mathcal{R}$ is.
 \end{definition}
 
 \begin{definition}{6.2}[terms]
-  The $\Sigma$-terms are given by the grammar
-  \[t \coloneqq x \, | \, c \, | \, f(t_1, \dots, t_2),\]
-  where $x$ is a variable, $c$ a constant symbol of $\Sigma$, and $f$ a function symbol of $\Sigma$ with
-  $\text{ar}(f) = n$. We write $\text{Term}_\Sigma$ for the set of $\Sigma$-formulas. The formulas $\bot$ and $R(t_1, \dots, t_n)$ are \textit{atomic}.
+	The $\Sigma$-terms are given by the grammar
+	\[t \coloneqq x \, | \, c \, | \, f(t_1, \dots, t_n),\]
+	where $x$ is a variable, $c$ a constant symbol of $\Sigma$, and $f$ a function symbol of $\Sigma$ with
+	$\text{ar}(f) = n$. We write $\text{Term}_\Sigma$ for the set of $\Sigma$-formulas. The formulas $\bot$ and $R(t_1, \dots, t_n)$ are \textit{atomic}.
+\end{definition}
+
+\begin{definition}{6.3}[formulas]
+	The $\Sigma$-formulas are given by the grammar
+	\[\varphi, \psi \coloneqq \bot \, | \, R(t_1, \dots, t_n), \, (\varphi \to \psi) \, | \, (\varphi \land \psi) \, | \, (\varphi \lor \psi) \,
+		| \, \forall x \varphi \, |\, \exists x \varphi,\]
+	where $\text{ar}(R) = n$, the $t_i$ are $\Sigma$-terms and $x$ is a variable; $\text{Form}_\Sigma$ is the set of them.
+	$\bot$ and $R(t_1, \dots, t_n)$ are \textbf{atomic}, for a propositional letter, $p()$ is written $p$.
+\end{definition}
+
+\begin{definition}{6.8}[free variables]
+	The free variable of a term or formula are those who values must be supplied before it names or says anything.
+	First the variables of a term:
+	\[
+		\text{var}(t) \coloneqq \left\{
+		\begin{array}{@{}l@{\qquad}l@{}}
+			\{x\}                                           & \text{if $t$ is a variable $x$,}       \\
+			\emptyset                                       & \text{if $t$ is a constant $c$,}       \\
+			\text{var}(t_1) \cup \dots \cup \text{var}(t_n) & \text{if $t$ is $f(t_1, \dots, t_n)$.}
+		\end{array}
+		\right.
+	\]
+	The set $\mathsf{FV}(\varphi)$ of free variables of a formula $\varphi$ is defined by recursion on the shpae of
+	$\varphi$, with $\circ$ any of $\to, \land$ and $\lor$, and $Q$ either quantifier:
+	\[
+		\text{FV}(\varphi) \coloneqq \left\{
+		\begin{array}{@{}l@{\qquad}l@{}}
+			\emptyset                                       & \text{if $\varphi$ is $\bot$,}               \\
+			\text{var}(t_1) \cup \dots \cup \text{var}(t_n) & \text{if $\varphi$ is $R(t_1, \dots, t_n)$,} \\
+			\text{FV}(\psi) \cup \text{FV}(\chi)            & \text{if $\varphi$ is $\psi \circ \chi$,}    \\
+			\text{FV}(\psi) \setminus \{x\}                 & \text{if $\varphi$ is $Qx\, \psi$.}
+		\end{array}
+		\right.
+	\]
+
+	An occurence of $x$ in $\varphi$ is bound if it lies inside a part of $\varphi$ of the form $\forall x \psi$ or
+	$\exists x \psi$, and free otherwise. The qunaitifer binds the occurences of $x$ in $\psi$.
+\end{definition}
+
+\begin{definition}{6.9}[closed term; sentence]
+	A term $t$ is closed if $\text{var}(t) = \emptyset$, and a formula $\varphi$ is a sentence if $\mathsf{FV}(\varphi)
+		= \emptyset$.
+\end{definition}
+
+\begin{definition}{6.10}[substitution]
+	Substitution puts a term in place of the free occurences of a variable. Let $t$ be a term and $x$ a variable.
+	For a term $u$:
+	\[
+		u[t/x] \coloneqq \left\{
+		\begin{array}{@{}l@{\qquad}l@{}}
+			t                            & \text{if $u$ is $x$,}                                 \\
+			u                            & \text{if $u$ is a variable $y \neq x$ or a constant,} \\
+			f(u_1[t/x], \dots, u_n[t/x]) & \text{if $u$ is $f(u_1, \dots, u_n)$.}
+		\end{array}
+		\right.
+	\]
+
+	For a formula $\varphi$, the formula $\varphi[t/x]$ is defined by recursion on the shape of $\varphi$, with $\circ$
+	any of $\to, \land$ and $\lor$, and $Q$ either quantifier:
+	\[
+		\varphi[t/x] \coloneqq \left\{
+		\begin{array}{@{}l@{\qquad}l@{}}
+			\bot                         & \text{if $\varphi$ is $\bot$,}                      \\
+			R(u_1[t/x], \dots, u_n[t/x]) & \text{if $\varphi$ is $R(u_1, \dots, u_n)$,}        \\
+			\psi[t/x] \circ \chi[t/x]    & \text{if $\varphi$ is $\psi \circ \chi$,}           \\
+			Qx\, \psi                    & \text{if $\varphi$ is $Qx\, \psi$,}                 \\
+			Qy\, \psi[t/x]               & \text{if $\varphi$ is $Qy\, \psi$ with $y \neq x$.}
+		\end{array}
+		\right.
+	\]
+\end{definition}
+
+\begin{definition}{6.11}[substitutable]
+	A term is substitutable for a variable when putting it in place of the variable lets no quantifier capture a variable
+	of the term.
+
+	Formally, the term $t$ is substitutable for $x$ in $\varphi$ if no free occurrence of $x$ in $\varphi$ lies inside a
+	part of $\varphi$ of the form $\forall y \psi$ or $\exists y \psi$ with $y \in \text{var}(t)$.
 \end{definition}
 
 \end{document}
