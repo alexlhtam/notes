@@ -77,6 +77,30 @@
 
 \begin{document}
 
-\msection{1}{Introduction}
+\msection{6}{Model Theory}
+
+\msubsection{6.1}{Syntax}
+
+\begin{definition}{6.1}[signature]
+  A signature is the vocabulary that sentences about one kind of system may use: names for particular things, symbols
+  for functions and symbols for relations, each with its number of places.
+  
+  A signature is a quadruple $\Sigma = (\mathcal{C}, \mathcal{F}, \mathcal{R}, \text{ar})$ in which:
+  \begin{itemize}
+    \item $\mathcal{C}, \mathcal{F}, \mathcal{R}$ are pairwise disjoint sets of \textbf{constant}, \textbf{function}
+      and \textbf{relation symobls};
+    \item ar: $\mathcal{F} \cup \mathcal{R} \to \mathbb{N}$ is the \textbf{arity}, with $\text{ar}(f) \geq 1$ for every
+    $f \in \mathcal{F}$.
+  \end{itemize}
+  A relation symbol of arity 0 is a \textit{propositional letter}. $\Sigma$ is countable if $\mathcal{C} \cup
+  \mathcal{F} \cup \mathcal{R}$ is.
+\end{definition}
+
+\begin{definition}{6.2}[terms]
+  The $\Sigma$-terms are given by the grammar
+  \[t \coloneqq x \, | \, c \, | \, f(t_1, \dots, t_2),\]
+  where $x$ is a variable, $c$ a constant symbol of $\Sigma$, and $f$ a function symbol of $\Sigma$ with
+  $\text{ar}(f) = n$. We write $\text{Term}_\Sigma$ for the set of $\Sigma$-formulas. The formulas $\bot$ and $R(t_1, \dots, t_n)$ are \textit{atomic}.
+\end{definition}
 
 \end{document}
