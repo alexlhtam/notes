@@ -262,7 +262,32 @@
 	says about the thing $t$ names what $\varphi$ says about $x$.
 
 	If $t$ is substitutable for $x$ in $\varphi$, then $\mathfrak{M}, s \vDash \varphi[t/x]$ iff
-	$\mathfrak{M}, s[\text{Val}_s(t)/x] \vDash \varphi$. In words, ``putting the term $g$ in for $x$ has the same effect as letting $x$ stand for whatever $t$ names''
+	$\mathfrak{M}, s[\text{Val}_s(t)/x] \vDash \varphi$. In words, ``putting the term $g$ in for $x$ has the same effect
+	as letting $x$ stand for whatever $t$ names''
+
 \end{lemma}
+
+\msubsection{6.4}{Entailment}
+
+\begin{definition}{6.29}[theory; model]
+	A theory is a set of sentences, and its models are the structures in which all its sentences are true.
+	
+	A $\Sigma$-theory is a set of $\Sigma$-sentences. A $\Sigma$-structure $\mathfrak{M}$ is a \textbf{model} of a
+	$\Sigma$-theory $\Theta$, or satisfies $\Theta$, written $\mathfrak{M} \vDash \Theta$, if $\mathfrak{M} \vDash \psi$,
+	if $\mathfrak{M} \vDash \psi$ for every $\psi \in \Theta$.
+
+	For a set $\Gamma$ of formulas, $\mathfrak{M}, s \vDash \Gamma$ means $\mathfrak{M}, s \vDash \psi$ for every $\psi
+	\in \Gamma$. For a theory the assignment makes no difference, by relevance.
+\end{definition}
+
+\begin{definition}{6.30}[entailment]
+	A set of formulas entails a formula if the formula is true whenever all the members of the set are; a formula
+	entailed by the empty set is valid.
+
+	Let $\Gamma$ be a set of $\Sigma$-formulas and $\varphi$ a $\Sigma$-formula. $\Gamma$ entails $\varphi$, written
+	$\Gamma \vDash \varphi$, if $\mathfrak{M}, s \vDash \varphi$ for every $\Sigma$-structure $\mathfrak{M}$ and every
+	assignment $s$ into $\mathfrak{M}, s \vDash \Gamma$. $\varphi$ is \textbf{valid}, written $\vDash \varphi$, if
+	$\emptyset \vDash \varphi$: true in every structure under every assignment.
+\end{definition}
 
 \end{document}
