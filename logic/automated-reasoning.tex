@@ -5,6 +5,7 @@
 \usepackage{array}
 \usepackage{bussproofs}
 \usepackage{booktabs}
+\usepackage{float}
 \usepackage{tikz}
 \usetikzlibrary{decorations.pathmorphing, arrows.meta, shapes.geometric}
 
@@ -74,6 +75,11 @@
     & #1 \\ \cline{2-2}}
   {\end{array}\]}
 \newcommand{\dl}[2]{\stepcounter{dline}\thedline & #1 & \text{#2} \\}
+
+% Float-only pages: put floats at the top, not vertically centred
+\makeatletter
+\setlength{\@fptop}{0pt}
+\makeatother
 
 \begin{document}
 
@@ -196,7 +202,67 @@
 	\end{enumerate}
 \end{definition}
 
+\msubsection{6.3}{Satisfaction}
 
+\begin{definition}{6.21}[value of a term]
+	An assignment says what each variable stands for. Let $\mathfrak{M}$ be a structure with domain $\mathbb{D}$. An
+	assignment into $\mathfrak{M}$ is a function $s: \text{Var} \to \mathbb{D}$. For $x \in \text{Var}$ and $d \in
+	\mathbb{D}$, the assignment $s[d/x]$, ``$s$ with $d$ for $x$'', is
+	\[
+		s[d/x](y) \coloneqq
+		\begin{cases}
+			d    & \text{if $y$ is $x$,} \\
+			s(y) & \text{if $y \neq x$.}
+		\end{cases}
+	\]
+\end{definition}
 
+\begin{definition}{6.22}[satisfaction]
+	Satisfaction says when a formula is true in a structure under an assignment.
+
+	Let $s$ be an assignment into $\mathfrak{M}$. The relation $\mathfrak{M}, s \vDash \varphi$, read ``$\varphi$ is
+	true in $\mathfrak{M}$ under $s$'', or ``$\mathfrak{M},s$ satisfies $\varphi$'' is defined by recursion on the shape
+	of $\varphi$ by the clauses of Figure 6.5, one for each kind of formula.
+
+	$\mathfrak{M}, s \not \vDash \varphi$ means that $\mathfrak{M}, s \vDash \varphi$ does not hold, and ``or'' is
+	inclusive.
+\end{definition}
+\begin{figure}[H]
+	\renewcommand{\thefigure}{6.5}
+	\centering
+	\begin{tabular}{@{}l@{\quad}l@{\quad}l@{}}
+		\toprule
+		$\mathfrak{M}, s \vDash R(t_1, \ldots, t_n)$ & iff & $(\text{Val}_s(t_1), \ldots, \text{Val}_s(t_n)) \in
+		[\![ R ]\!]^{\mathfrak{M}}$ \\
+		$\mathfrak{M}, s \not\vDash \bot$ & & \\
+		$\mathfrak{M}, s \vDash \psi \land \chi$ & iff & $\mathfrak{M}, s \vDash \psi$ and $\mathfrak{M}, s \vDash \chi$ \\
+		$\mathfrak{M}, s \vDash \psi \lor \chi$ & iff & $\mathfrak{M}, s \vDash \psi$ or $\mathfrak{M}, s \vDash \chi$ \\
+		$\mathfrak{M}, s \vDash \psi \to \chi$ & iff & $\mathfrak{M}, s \not\vDash \psi$ or $\mathfrak{M}, s \vDash \chi$ \\
+		$\mathfrak{M}, s \vDash \forall x\, \psi$ & iff & $\mathfrak{M}, s[d/x] \vDash \psi$ for every $d \in \mathbb{D}$ \\
+		$\mathfrak{M}, s \vDash \exists x\, \psi$ & iff & $\mathfrak{M}, s[d/x] \vDash \psi$ for some $d \in \mathbb{D}$ \\
+		\bottomrule
+	\end{tabular}
+	\caption{Satisfaction.}
+	\label{fig:satisfaction}
+\end{figure}
+
+\begin{lemma}{6.23}[relevance]
+	Let $s$ and $s'$ be assignments into $\mathfrak{M}$ with $s(x) = s'(x)$ for every $x \in \text{FV}(\varphi)$ Then
+	$\mathfrak{M}, s \vDash \varphi$ iff $\mathfrak{M}, s' \vDash \varphi$.
+	\begin{itemize}
+		\item Atomic formulas: the value of a term depends only on its variables.
+		\item Connectives: their clauses pass the claim straight down.
+		\item $\forall x \psi, \, \exists x \psi$: $\text{FV}(\psi) \subseteq \text{FV}(\forall x \psi) \cup \{x\}$,
+		where $s[d/x]$ and $s'[d/x]$ agree; use the induction hypothesis for every $d$.
+	\end{itemize}
+\end{lemma}
+
+\begin{lemma}{6.24}[substitution]
+	Substitution passes from a claim about anybody to the same claim about somebody. That is safe only if $\varphi[t/x]$
+	says about the thing $t$ names what $\varphi$ says about $x$.
+
+	If $t$ is substitutable for $x$ in $\varphi$, then $\mathfrak{M}, s \vDash \varphi[t/x]$ iff
+	$\mathfrak{M}, s[\text{Val}_s(t)/x] \vDash \varphi$. In words, ``putting the term $g$ in for $x$ has the same effect as letting $x$ stand for whatever $t$ names''
+\end{lemma}
 
 \end{document}
