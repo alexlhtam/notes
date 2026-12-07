@@ -181,4 +181,22 @@
 	part of $\varphi$ of the form $\forall y \psi$ or $\exists y \psi$ with $y \in \text{var}(t)$.
 \end{definition}
 
+\msubsection{6.2}{Structures}
+
+\begin{definition}{6.13}[structure]
+	A structure for a signature says which things there are and what each symbol of the signature means.
+
+	A $\Sigma$-structure is a pair $\mathfrak{M} = (\mathbb{D}, I)$: a non-empty set $\mathbb{D}$, the domain, and an
+	interpretation $I$ on $\mathcal{C} \cup \mathcal{F} \cup \mathcal{R}$ with
+	\begin{enumerate}
+		\item $I(c) \in \mathbb{D}$ for every $c \in C$;
+		\item $I(f)$ is a function from $\mathbb{D}^n$ to $\mathbb{D}$ for every $f \in \mathcal{F}$ with
+		$\text{ar}(f) = n$;
+		\item $I(R) \subseteq \mathbb{D}^n$ for every $R \in \mathcal{R}$ with $\text{ar}(R) = n$.
+	\end{enumerate}
+\end{definition}
+
+
+
+
 \end{document}
