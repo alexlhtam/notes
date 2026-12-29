@@ -297,4 +297,27 @@
 	\vDash \varphi$. Proof in course notes.
 \end{theorem}
 
+\msubsection{6.6}{The Law of the Excluded Middle}
+
+\begin{theorem}{6.41}[incompleteness of NJ]
+	There are a set of formulas $\Gamma$ and a formula $\varphi$ such that $\Gamma \vDash \varphi$ but $\Gamma \not
+	\vdash_\text{NJ} \varphi$.
+\end{theorem}
+
+\begin{definition}{6.45}[NK]
+	The system NK is NJ with the law of the excluded middle added as a rule with no premises.
+
+	Formally, the derivations of NK are built by the rules of NJ together with the rule (LEM). Every derivation of NJ is
+	one of NK: if $\Gamma \vdash_\text{NJ} \varphi$ then $\Gamma \vdash_\text{NK}$.
+\end{definition}
+
+\begin{theorem}{6.47}[soundness of NK]
+	For every set $\Gamma$ of formulas and every formula $\varphi$, if $\Gamma \vdash_\text{NK} \varphi$ then $\Gamma
+	\vDash \varphi$.
+
+	\textit{Proof}. The soundness proof of NJ goes through with one more case, the rule (LEM): its conclusion $\varphi
+	\lor \neg \varphi$ rests on no open hypotheses, so it must be true in every structure under every assignment. By
+	bivalence it is.
+\end{theorem}
+
 \end{document}
