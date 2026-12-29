@@ -308,7 +308,7 @@
 	The system NK is NJ with the law of the excluded middle added as a rule with no premises.
 
 	Formally, the derivations of NK are built by the rules of NJ together with the rule (LEM). Every derivation of NJ is
-	one of NK: if $\Gamma \vdash_\text{NJ} \varphi$ then $\Gamma \vdash_\text{NK}$.
+	one of NK: if $\Gamma \vdash_\text{NJ} \varphi$ then $\Gamma \vdash_\text{NK} \varphi$.
 \end{definition}
 
 \begin{theorem}{6.47}[soundness of NK]
@@ -319,5 +319,71 @@
 	\lor \neg \varphi$ rests on no open hypotheses, so it must be true in every structure under every assignment. By
 	bivalence it is.
 \end{theorem}
+
+\msubsection{6.7}{Completeness of NK}
+
+\begin{itemize}
+	\item Soundness puts derivability inside entailment: whatever NK derives from $\Gamma$ is true in every model of
+	$\Gamma$.
+	\item For NJ the converse failed, and excluded middle was the missing step.
+	\item For NK the converse holds.
+\end{itemize}
+
+\begin{theorem}{6.48}[completeness]
+	Let $\Sigma$ be a countable signature, $\Gamma$ a set of $\Sigma$-sentences and $\varphi$ a $\Sigma$-sentence. If
+	$\Gamma \vDash \varphi$, then $\Gamma \vdash_\text{NK} \varphi$.
+
+	In words, ``whatever is true in every model of a theory can be derived from it in NK''.
+\end{theorem}
+
+\begin{definition}{6.49}[consistency]
+	A set $\Gamma$ of $\Sigma$-sentences is \textbf{consistent} if $\Gamma \not \vdash_\text{NK} \bot$, and
+	inconsistent otherwise.	
+
+	\textit{Consistent} is about derivations; having a model is about structures. Soundness gives one direction: a set
+	with a model is consistent, since $\bot$ is true in no structure.
+\end{definition}
+
+\begin{lemma}{6.50}[two reformulations]
+	Let $\Gamma$ be a set of sentences and $\varphi$ a sentence.
+	\begin{enumerate}
+		\item[(i)] $\Gamma \not\vDash \varphi \text{ iff } \Gamma \cup \{\neg \varphi\}$ has a model.
+		\item[(ii)] $\Gamma \nvdash_\text{NK} \varphi \text{ iff } \Gamma \cup \{\neg \varphi\}$ is consistent.
+	\end{enumerate}
+	\begin{figure}[H]
+		\renewcommand{\thefigure}{6.8}
+		\upshape
+		\centering
+		\rule{\linewidth}{0.4pt}
+
+		\medskip
+		\begin{tikzpicture}[
+				box/.style={draw, rounded corners, inner sep=5pt},
+				arr/.style={-{Stealth}, shorten <=1pt, shorten >=1pt},
+				lbl/.style={right, font=\itshape\small, inner sep=6pt},
+			]
+			\node[box] (a) at (0,0) {\textit{completeness:}\quad if $\Gamma \vDash \varphi$, then
+				$\Gamma \vdash_\text{NK} \varphi$};
+			\node[box] (b) at (0,-1.8) {if $\Gamma \nvdash_\text{NK} \varphi$, then $\Gamma \not\vDash \varphi$};
+			\node[box] (c) at (0,-3.6) {if $\Gamma \cup \{\neg\varphi\}$ is consistent, then
+				$\Gamma \cup \{\neg\varphi\}$ has a model};
+			\node[box] (d) at (0,-5.4) {\textit{model existence:}\quad if $\Theta$ is consistent, then $\Theta$ has a
+				model};
+			\draw[arr] (a) -- node[lbl] {the contrapositive} (b);
+			\draw[arr] (b) -- node[lbl] {reformulation (ii) on the left, (i) on the right} (c);
+			\draw[arr] (c) -- node[lbl] {forget where the set came from} (d);
+		\end{tikzpicture}
+
+		\rule{\linewidth}{0.4pt}
+		\caption{From completeness to model existence.}
+		\label{fig:completeness-to-model-existence}
+	\end{figure}
+\end{lemma}
+
+\begin{lemma}{6.51}[model existence]
+	Let $\Sigma$ be a countable signature. Every consistent set of $\Sigma$-sentences has a model.
+
+	In words: a theory that does not contradict itself describes something.
+\end{lemma}
 
 \end{document}
